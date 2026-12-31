@@ -1,0 +1,9 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Evidence and private media stay closed until ownership flows ship.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "indexes": [{
+    "collectionGroup": "offers",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "active", "order": "ASCENDING" },
+      { "fieldPath": "distanceM", "order": "ASCENDING" }
+    ]
+  }],
+  "fieldOverrides": [
+    { "collectionGroup": "offers", "fieldPath": "starts", "indexes": [] }
+  ]
+}
