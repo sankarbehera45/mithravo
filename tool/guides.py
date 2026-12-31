@@ -43,7 +43,7 @@ for group, slug, numbers in [
     html = f'<!doctype html><meta charset="utf-8"><title>Mithravo | {group}</title><style>{styles}</style>'
     for number in numbers:
         source = next(docs.glob(f'{number:02d}-*.md'))
-        split = {1: 'Decisions recorded before implementation', 3: 'Evolution',
+        split = {1: 'Decisions recorded before implementation', 3: 'Evolution', 4: 'Behaviour',
                  6: 'Planned private records', 7: 'Connected environments still to provision',
                  10: 'Short feedback loop'}
         text = source.read_text()

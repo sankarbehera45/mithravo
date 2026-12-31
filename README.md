@@ -6,7 +6,7 @@ Flutter app for a photography-first local services marketplace. The first workin
 
 Choose a destination manually or ask for a one-time foreground suggestion. Select a session date in India, a 1–50 km radius, an optional total budget and portrait style. The Firebase function filters private Firestore inventory and returns the next matching opening per package, nearest first. Results show duration, inclusions, exclusions, delivery and the travel-inclusive price. The request contains a locality slug, never device coordinates. Open a result to see every upcoming time, the photographer's introduction, languages and experience, and the full terms. That page reads the package again and says so if it has been withdrawn.
 
-Use the person icon to sign in with a phone code or Google. Adding the second method links it to the same account. Browsing never needs an account. Locally no SMS is sent: read the code in the emulator terminal. The local Google button signs in a fictional visitor.
+Use the Account tab to sign in with a phone code or Google. Adding the second method links it to the same account. Browsing never needs an account. Locally no SMS is sent: read the code in the emulator terminal. The local Google button signs in a fictional visitor.
 
 Signed-in people can open **Offer your services** from their account to draft a photographer profile and first package, then send it for review. Sending needs a verified phone and a Google account. Nothing is published, because review and approval are not built yet.
 
@@ -46,7 +46,7 @@ The location plugin is configured for foreground access. For Swift Package Manag
 
 ## Environments
 
-Debug uses the demo-mithravo emulator by default. Debug with an approved remote endpoint requires `--dart-define=EMULATORS=false`, `--dart-define=SEARCH_URL=https://...` for searchOffers and `--dart-define=DETAILS_URL=https://...` for offerDetails. Profile and release builds ignore the emulator flag. Sign-in needs its own settings, listed in the [Firebase setup](docs/07-firebase-setup.md). Without them the account icon is hidden. Without a configured HTTPS endpoint they show a closed pilot message. No Firebase cloud project, paid services, remote Git repository or signing identities are configured. Keep credentials out of Dart defines, Git and client code.
+Debug uses the demo-mithravo emulator by default. Debug with an approved remote endpoint requires `--dart-define=EMULATORS=false`, `--dart-define=SEARCH_URL=https://...` for searchOffers and `--dart-define=DETAILS_URL=https://...` for offerDetails. Profile and release builds ignore the emulator flag. Sign-in needs its own settings, listed in the [Firebase setup](docs/07-firebase-setup.md). Without them the Account tab is hidden. Without a configured HTTPS endpoint they show a closed pilot message. No Firebase cloud project, paid services, remote Git repository or signing identities are configured. Keep credentials out of Dart defines, Git and client code.
 
 ## How to read the project
 
