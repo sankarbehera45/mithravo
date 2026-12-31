@@ -29,4 +29,8 @@ One account can act as buyer and provider. Keep category data, checks and bookin
 
 Use per-destination service areas in the pilot. A locality is the search origin. Approximate travel distance is computed or reviewed server-side against that origin, never supplied by a buyer. For larger regions benchmark geohash range reads over coarse service points, deduplicate and recheck distance, or precompute locality inventory. Do not expose a residential pin.
 
+## Views and view models
+
+Screens that load or change data use MVVM. `domain` and `data` are the model. A view model in `presentation/view_models` holds the state and actions, calls an injected interface and extends the small `ViewModel` class over Flutter's ChangeNotifier. A view in `presentation/views` listens with ListenableBuilder, draws the state and owns only widgets, text controllers and navigation. View models never import widgets, so unit tests can drive them directly. A short form that only returns a choice may keep local state.
+
 The first local flow deliberately has no generic event bus, database mirror or state-management package. If a later feature needs observation across routes, introduce a scoped controller behind the same typed boundaries.

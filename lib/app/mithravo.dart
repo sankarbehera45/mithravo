@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/brand.dart';
 import '../features/account/domain/account.dart';
 import '../features/discovery/domain/search.dart';
-import '../features/discovery/presentation/discovery.dart';
+import '../features/discovery/presentation/views/discovery.dart';
 import '../features/location/domain/locality.dart';
 
 class Mithravo extends StatelessWidget {

@@ -1,9 +1,10 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/brand.dart';
-import '../../../core/widgets/feedback.dart';
-import '../domain/search.dart';
+import '../../../../core/theme/brand.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../../domain/search.dart';
+import '../view_models/results_view_model.dart';
 import 'details.dart';
 
 enum SearchExit { reset }
@@ -24,35 +25,18 @@ class Results extends StatefulWidget {
 }
 
 class _ResultsState extends State<Results> {
-  final _items = <Offer>[];
-  Cursor? _after;
-  bool _loading = true;
-  SearchIssue? _issue;
+  late final _model = ResultsViewModel(widget.search, widget.criteria);
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _model.load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _issue = null;
-    });
-    try {
-      final page = await widget.search.find(widget.criteria, after: _after);
-      if (mounted) {
-        setState(() {
-          _items.addAll(page.items);
-          _after = page.after;
-        });
-      }
-    } on SearchIssue catch (e) {
-      if (mounted) setState(() => _issue = e);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+  @override
+  void dispose() {
+    _model.dispose();
+    super.dispose();
   }
 
   Future<void> _open(Offer offer) async {
@@ -67,13 +51,15 @@ class _ResultsState extends State<Results> {
       ),
     );
     if (mounted && exit == DetailsExit.withdrawn) {
-      setState(() => _items.remove(offer));
+      _model.remove(offer);
     }
   }
 
   Widget _footer() {
-    if (_loading) return const LoadingRows(label: 'Checking availability');
-    if (_issue case final issue?) {
+    if (_model.loading) {
+      return const LoadingRows(label: 'Checking availability');
+    }
+    if (_model.issue case final issue?) {
       final edit =
           issue == SearchIssue.input || issue == SearchIssue.configuration;
       return Notice(
@@ -93,18 +79,20 @@ class _ResultsState extends State<Results> {
             'Please try again in a moment. Your filters are saved here.',
         },
         action: edit ? 'Back to search' : 'Try again',
-        onTap: edit ? () => Navigator.pop(context) : _load,
+        onTap: edit ? () => Navigator.pop(context) : _model.load,
       );
     }
-    if (_after != null) {
+    if (_model.hasMore) {
       return TextButton(
-        onPressed: _load,
+        onPressed: _model.load,
         child: Text(
-          _items.isEmpty ? 'Keep looking for matches' : 'Show more sessions',
+          _model.items.isEmpty
+              ? 'Keep looking for matches'
+              : 'Show more sessions',
         ),
       );
     }
-    if (_items.isEmpty) {
+    if (_model.items.isEmpty) {
       return Notice(
         title: 'No matching sessions',
         detail: 'Try a wider radius, another area or a different date.',
@@ -124,59 +112,62 @@ class _ResultsState extends State<Results> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Space.column),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(Space.edge),
-              itemCount: _items.length + 2,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.local)
-                        const Text(
-                          'Local test data · Fictional listings',
-                          style: TextStyle(
-                            color: Brand.warning,
-                            fontWeight: FontWeight.w600,
+            child: ListenableBuilder(
+              listenable: _model,
+              builder: (context, _) => ListView.builder(
+                padding: const EdgeInsets.all(Space.edge),
+                itemCount: _model.items.length + 2,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.local)
+                          const Text(
+                            'Local test data · Fictional listings',
+                            style: TextStyle(
+                              color: Brand.warning,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        const SizedBox(height: Space.sm),
+                        Text(
+                          '${filters.area.label} · ${filters.radiusKm} km',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(
+                          [
+                            if (filters.date case final date?)
+                              DateFormat('d MMM y', 'en_US').format(date),
+                            if (filters.budgetPaise case final budget?)
+                              'Up to ${price(budget)}',
+                            if (filters.style case final style?)
+                              filters.service.styles[style]!,
+                            'Nearest first',
+                          ].join(' · '),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () => Navigator.pop(context),
+                            icon: const Icon(Icons.tune),
+                            label: const Text('Edit search'),
                           ),
                         ),
-                      const SizedBox(height: Space.sm),
-                      Text(
-                        '${filters.area.label} · ${filters.radiusKm} km',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        [
-                          if (filters.date case final date?)
-                            DateFormat('d MMM y', 'en_US').format(date),
-                          if (filters.budgetPaise case final budget?)
-                            'Up to ${price(budget)}',
-                          if (filters.style case final style?)
-                            filters.service.styles[style]!,
-                          'Nearest first',
-                        ].join(' · '),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.tune),
-                          label: const Text('Edit search'),
-                        ),
-                      ),
-                      const Divider(),
-                      const SizedBox(height: Space.edge),
-                    ],
+                        const Divider(),
+                        const SizedBox(height: Space.edge),
+                      ],
+                    );
+                  }
+                  if (index > _model.items.length) return _footer();
+                  final item = _model.items[index - 1];
+                  return _Package(
+                    item,
+                    filters.service.styles[item.style] ?? item.style,
+                    onTap: () => _open(item),
                   );
-                }
-                if (index > _items.length) return _footer();
-                final item = _items[index - 1];
-                return _Package(
-                  item,
-                  filters.service.styles[item.style] ?? item.style,
-                  onTap: () => _open(item),
-                );
-              },
+                },
+              ),
             ),
           ),
         ),

@@ -6,7 +6,7 @@ import 'package:mithravo/core/theme/brand.dart';
 import 'package:mithravo/features/account/data/firebase_account.dart';
 import 'package:mithravo/features/account/data/google_identity.dart';
 import 'package:mithravo/features/account/domain/account.dart';
-import 'package:mithravo/features/account/presentation/account_page.dart';
+import 'package:mithravo/features/account/presentation/views/account_page.dart';
 
 class _Accounts implements AccountGateway {
   @override

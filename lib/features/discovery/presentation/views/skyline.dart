@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/brand.dart';
+import '../../../../core/theme/brand.dart';
 
 /// Original illustration of the cable bridge across Durgam Cheruvu.
 class LakeBridge extends CustomPainter {

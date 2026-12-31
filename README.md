@@ -49,7 +49,7 @@ Debug uses the demo-mithravo emulator by default. Debug with an approved remote 
 ## How to read the project
 
 - Start with [scope and assumptions](docs/01-business-requirements.md), [quality targets](docs/02-technical-requirements.md), [architecture](docs/03-system-architecture.md), [design](docs/04-ui-ux-design-system.md) and [journeys](docs/05-user-journeys.md).
-- Follow `lib/main.dart` into `lib/app`, then `lib/features/discovery/presentation/discovery.dart`. Widgets use shared styling from `lib/core`. Local state holds incomplete form edits. Navigator returns applied choices.
+- Follow `lib/main.dart` into `lib/app`, then `lib/features/discovery/presentation/views/discovery.dart`. Screens that load data follow MVVM: a view listens to a view model beside it in `view_models`. Widgets use shared styling from `lib/core`. Local state holds incomplete form edits. Navigator returns applied choices.
 - `lib/features/location` wraps geolocator. `lib/features/discovery/domain/search.dart` formats dates and money with intl. The injected HTTP adapter talks to `functions/index.js` and `functions/search.js`. Read the [schema](docs/06-database-design.md), [Firebase setup](docs/07-firebase-setup.md) and [access controls](docs/08-security-architecture.md) together.
 - Continue with [roadmap](docs/09-development-roadmap.md), [testing](docs/10-testing-strategy.md), [release](docs/11-deployment-guide.md), [Git](docs/12-git-workflow.md) and [maintenance](docs/13-maintenance-guide.md).
 
@@ -61,7 +61,7 @@ flutter analyze
 flutter test
 ```
 
-With interactive emulators stopped, run `npm --prefix functions test`. It starts isolated Firestore and Storage emulators. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `integration_test/account_test.dart` the same way for sign-in. It needs no seed.
+Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `integration_test/account_test.dart` the same way for sign-in. It needs no seed.
 
 To check the same Firebase endpoint without booting a device, run `dart run tool/check_search.dart` with the local inventory seeded.
 

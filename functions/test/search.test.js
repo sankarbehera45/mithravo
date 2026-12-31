@@ -7,7 +7,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { search, details, InvalidSearch } = require('../search');
 const { area, category, path, offerPath, populate } = require('./inventory');
 
-assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
+assert.match(process.env.FIRESTORE_EMULATOR_HOST, /^127\.0\.0\.1:/);
 const app = initializeApp({ projectId: 'demo-mithravo' });
 const db = getFirestore(app);
 const input = { category, area, radiusKm: 5, budgetPaise: 200000 };

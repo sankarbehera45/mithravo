@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/brand.dart';
-import '../../../core/widgets/feedback.dart';
-import '../domain/search.dart';
+import '../../../../core/theme/brand.dart';
+import '../../../../core/widgets/feedback.dart';
+import '../../domain/search.dart';
+import '../view_models/details_view_model.dart';
 
 enum DetailsExit { withdrawn }
 
@@ -24,26 +25,22 @@ class Details extends StatefulWidget {
 }
 
 class _DetailsState extends State<Details> {
-  OfferDetails? _details;
-  SearchIssue? _issue;
+  late final _model = DetailsViewModel(
+    widget.search,
+    widget.criteria,
+    widget.offer,
+  );
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _model.load();
   }
 
-  Future<void> _load() async {
-    setState(() => _issue = null);
-    try {
-      final details = await widget.search.details(
-        widget.criteria,
-        widget.offer.id,
-      );
-      if (mounted) setState(() => _details = details);
-    } on SearchIssue catch (issue) {
-      if (mounted) setState(() => _issue = issue);
-    }
+  @override
+  void dispose() {
+    _model.dispose();
+    super.dispose();
   }
 
   Widget _problem(SearchIssue issue) {
@@ -60,16 +57,18 @@ class _DetailsState extends State<Details> {
         _ => 'Go back to choose another session.',
       },
       action: retry ? 'Try again' : 'Back to results',
-      onTap: retry ? _load : () => Navigator.pop(context),
+      onTap: retry ? _model.load : () => Navigator.pop(context),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final details = _details;
-    final withdrawn = _issue == SearchIssue.withdrawn;
-    // The tapped result fills the page until the fresh terms replace it.
-    final offer = details?.offer ?? widget.offer;
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: _model, builder: (_, _) => _page());
+
+  Widget _page() {
+    final details = _model.details;
+    final withdrawn = _model.withdrawn;
+    final offer = _model.offer;
     return PopScope<DetailsExit>(
       canPop: !withdrawn,
       onPopInvokedWithResult: (popped, _) {
@@ -111,7 +110,7 @@ class _DetailsState extends State<Details> {
                           const _Rule(),
                           if (details != null)
                             _Openings(details.openings)
-                          else if (_issue case final issue?)
+                          else if (_model.issue case final issue?)
                             _problem(issue)
                           else
                             const LoadingRows(label: 'Loading session times'),
