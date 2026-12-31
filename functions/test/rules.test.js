@@ -13,7 +13,7 @@ test('guest, user and claimed operator cannot read or change private records dir
   for (const actor of [env.unauthenticatedContext(), env.authenticatedContext('anu'),
     env.authenticatedContext('other', { operator: true })]) {
     const db = actor.firestore();
-    for (const path of ['providers/anu', 'bookings/job', 'categories/photography']) {
+    for (const path of ['providers/anu', 'bookings/job', 'categories/photography', 'applications/anu']) {
       await assertFails(getDoc(doc(db, path)));
       await assertFails(setDoc(doc(db, path), { active: true }));
     }

@@ -41,6 +41,9 @@ class _Accounts implements AccountGateway {
 
   @override
   Future<void> signOut() async => _set(null);
+
+  @override
+  Future<String?> idToken() async => null;
 }
 
 Future<void> _open(WidgetTester tester, _Accounts accounts) =>

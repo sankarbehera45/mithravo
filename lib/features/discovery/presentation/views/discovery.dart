@@ -6,6 +6,7 @@ import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../account/domain/account.dart';
 import '../../../account/presentation/views/account_page.dart';
+import '../../../provider/domain/application.dart';
 import '../../../location/domain/locality.dart';
 import '../../../location/presentation/location_editor.dart';
 import '../../domain/search.dart';
@@ -19,11 +20,13 @@ class Discovery extends StatefulWidget {
     required this.search,
     required this.locator,
     required this.account,
+    required this.applications,
     required this.local,
   });
   final OfferSearch search;
   final AreaLocator locator;
   final AccountGateway? account;
+  final ApplicationGateway? applications;
   final bool local;
 
   @override
@@ -78,7 +81,11 @@ class _DiscoveryState extends State<Discovery> {
 
   void _openAccount() => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => AccountPage(widget.account!, local: widget.local),
+      builder: (_) => AccountPage(
+        widget.account!,
+        applications: widget.applications,
+        local: widget.local,
+      ),
     ),
   );
 

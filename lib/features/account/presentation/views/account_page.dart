@@ -2,13 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
+import '../../../provider/domain/application.dart';
+import '../../../provider/presentation/views/application_page.dart';
 import '../../domain/account.dart';
 import '../view_models/account_view_model.dart';
 import 'phone_form.dart';
 
 class AccountPage extends StatefulWidget {
-  const AccountPage(this.account, {super.key, required this.local});
+  const AccountPage(
+    this.account, {
+    super.key,
+    this.applications,
+    required this.local,
+  });
   final AccountGateway account;
+  final ApplicationGateway? applications;
   final bool local;
 
   @override
@@ -32,6 +40,11 @@ class _AccountPageState extends State<AccountPage> {
           PhoneForm(widget.account, onVerified: () => Navigator.pop(sheet)),
     ),
   );
+
+  void _offerServices(ApplicationGateway applications) => Navigator.of(context)
+      .push<void>(
+        MaterialPageRoute(builder: (_) => ApplicationPage(applications)),
+      );
 
   List<Widget> _signedOut(TextTheme type) => [
     Semantics(
@@ -91,6 +104,15 @@ class _AccountPageState extends State<AccountPage> {
         onTap: _model.continueWithGoogle,
       ),
     const Divider(),
+    if (widget.applications case final applications?) ...[
+      FormRow(
+        icon: Icons.photo_camera_outlined,
+        label: 'For photographers',
+        value: 'Offer your services',
+        onTap: () => _offerServices(applications),
+      ),
+      const Divider(),
+    ],
     const SizedBox(height: Space.lg),
     Align(
       alignment: Alignment.centerLeft,

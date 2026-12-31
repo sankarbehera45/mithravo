@@ -149,4 +149,4 @@ async function details(db, input, now = Date.now()) {
   };
 }
 
-module.exports = { search, details, InvalidSearch };
+module.exports = { search, details, supports, InvalidSearch };

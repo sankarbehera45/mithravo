@@ -29,3 +29,25 @@ const guestRead = (name, respond) => onRequest({
 
 exports.searchOffers = guestRead('Discovery', ({ search }, db, body) => search(db, body));
 exports.offerDetails = guestRead('Details', ({ details }, db, body) => details(db, body));
+
+// Acts only for the person proven by the Firebase ID token.
+exports.providerApplication = onRequest({
+  region: 'asia-south1', maxInstances: 2, timeoutSeconds: 10,
+}, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).end();
+  if (!req.is('application/json') || req.rawBody.length > 16384) return res.status(400).end();
+  const { getAuth } = require('firebase-admin/auth');
+  const { getFirestore } = require('firebase-admin/firestore');
+  const { application, identify, Refused } = require('./applications');
+  try {
+    const person = await identify(getAuth(), req.get('authorization'));
+    res.json(await application(getFirestore(), person, req.body));
+  } catch (error) {
+    if (error instanceof Refused) {
+      return res.status(error.status).json({ code: error.code, fields: error.fields });
+    }
+    console.error('Application failed', error.code ?? 'unknown');
+    res.status(503).end();
+  }
+});

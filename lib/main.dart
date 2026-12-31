@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'app/firebase.dart';
 import 'app/mithravo.dart';
 import 'features/discovery/data/firebase_search.dart';
+import 'features/provider/data/firebase_applications.dart';
 import 'features/location/data/foreground_locator.dart';
 
 Future<void> main() async {
@@ -24,6 +25,10 @@ Future<void> main() async {
   }
 
   final account = await connectAccounts(local: local, host: host);
+  final applicationUri = endpoint(
+    'providerApplication',
+    const String.fromEnvironment('APPLICATION_URL'),
+  );
   runApp(
     Mithravo(
       search: FirebaseSearch(
@@ -35,6 +40,9 @@ Future<void> main() async {
       ),
       locator: const ForegroundLocator(),
       account: account,
+      applications: account == null || applicationUri == null
+          ? null
+          : FirebaseApplications(applicationUri, account.idToken),
       local: local,
     ),
   );

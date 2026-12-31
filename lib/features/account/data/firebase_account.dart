@@ -67,6 +67,10 @@ class FirebaseAccount implements AccountGateway {
     }
   });
 
+  @override
+  Future<String?> idToken() =>
+      _guard(() async => _auth.currentUser?.getIdToken());
+
   // Linking keeps one account when a second way to sign in is added.
   Future<void> _use(AuthCredential credential) async {
     final user = _auth.currentUser;

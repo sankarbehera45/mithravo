@@ -37,6 +37,9 @@ abstract interface class AccountGateway {
   /// Signs in, or adds Google when someone is already signed in.
   Future<void> continueWithGoogle();
   Future<void> signOut();
+
+  /// Proves who is signed in to our own server. Null when signed out.
+  Future<String?> idToken();
 }
 
 /// Accepts a ten-digit Indian mobile, or any number with a country code.
