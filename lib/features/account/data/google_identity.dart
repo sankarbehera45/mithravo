@@ -55,10 +55,16 @@ class NativeGoogle implements GoogleIdentity {
 class EmulatorGoogle implements GoogleIdentity {
   const EmulatorGoogle();
 
+  /// Tests choose their own person, so they never collide with manual use.
+  static const person = String.fromEnvironment(
+    'LOCAL_GOOGLE',
+    defaultValue: 'visitor',
+  );
+
   @override
   Future<String> idToken() async => jsonEncode({
-    'sub': 'local-visitor',
-    'email': 'visitor@example.com',
+    'sub': 'local-$person',
+    'email': '$person@example.com',
     'email_verified': true,
     'name': 'Local Visitor',
   });

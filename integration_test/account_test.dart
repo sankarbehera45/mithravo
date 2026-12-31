@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mithravo/features/account/data/google_identity.dart';
 import 'package:mithravo/main.dart' as app;
 
 // Needs the local Auth emulator, which publishes the codes it would have sent.
@@ -41,6 +42,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    const email = '${EmulatorGoogle.person}@example.com';
+
     // A fresh number keeps repeated runs independent of emulator state.
     final suffix = DateTime.now().millisecondsSinceEpoch % 100000000;
     final phone = '+9198${suffix.toString().padLeft(8, '0')}';
@@ -64,14 +67,14 @@ void main() {
 
     await verifyPhone();
     if (find.text('Add Google').evaluate().isNotEmpty) await tap('Add Google');
-    await until(find.text('visitor@example.com'));
+    await until(find.text(email));
     await tap('Sign out');
     await tap('Continue with Google');
-    await until(find.text('visitor@example.com'));
+    await until(find.text(email));
     expect(find.text(phone), findsOneWidget);
     await tap('Sign out');
     await verifyPhone();
-    expect(find.text('visitor@example.com'), findsOneWidget);
+    expect(find.text(email), findsOneWidget);
     // The local Google visitor can belong to one account, so free it to rerun.
     await FirebaseAuth.instance.currentUser!.delete();
     await until(find.text('Mobile number'));

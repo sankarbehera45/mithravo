@@ -22,73 +22,96 @@ Future<String> _latestCode(String phone) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'verified guest requests, checks history and withdraws a session',
-    (tester) async {
-      Future<void> until(Finder finder) async {
-        for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-        expect(finder, findsOneWidget);
-        await tester.pumpAndSettle();
+  testWidgets('a customer and a photographer complete a request together', (
+    tester,
+  ) async {
+    Future<void> until(Finder finder) async {
+      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
       }
-
-      Future<void> tap(String text) async {
-        await until(find.text(text));
-        await tester.ensureVisible(find.text(text));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(text));
-        await tester.pumpAndSettle();
-      }
-
-      // A fresh number keeps repeated runs independent of emulator state.
-      final suffix = DateTime.now().millisecondsSinceEpoch % 100000000;
-      final phone = '+9198${suffix.toString().padLeft(8, '0')}';
-
-      Future<void> verifyPhone() async {
-        await tester.enterText(find.byType(TextField), phone);
-        await tap('Send code');
-        await until(find.text('Code sent to $phone'));
-        await tester.enterText(
-          find.byType(TextField),
-          await _latestCode(phone),
-        );
-        await tap('Confirm');
-        await until(find.text('Verified phone'));
-      }
-
-      await app.main();
-      final accountTab = find.widgetWithText(NavigationDestination, 'Account');
-      await until(accountTab);
-      await tester.tap(accountTab);
+      final shown = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((text) => text.data)
+          .join(' | ');
+      expect(finder, findsWidgets, reason: 'On screen: $shown');
       await tester.pumpAndSettle();
+    }
+
+    Future<void> press(Finder finder) async {
+      await until(finder);
+      await tester.ensureVisible(finder.last);
+      await tester.pumpAndSettle();
+      await tester.tap(finder.last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(String text) => press(find.text(text));
+    Future<void> tab(String name) =>
+        press(find.widgetWithText(NavigationDestination, name));
+
+    Future<void> signIn(String phone) async {
+      await tab('Account');
       // The simulator keychain can hold a session from an earlier run.
       if (find.text('Sign out').evaluate().isNotEmpty) await tap('Sign out');
+      await until(find.text('Mobile number'));
+      await tester.enterText(find.byType(TextField), phone);
+      await tap('Send code');
+      await until(find.text('Code sent to $phone'));
+      await tester.enterText(find.byType(TextField), await _latestCode(phone));
+      await tap('Confirm');
+      await until(find.text('Verified phone'));
+    }
 
-      await verifyPhone();
+    // A fresh number keeps repeated runs independent of emulator state.
+    final suffix = DateTime.now().millisecondsSinceEpoch % 100000000;
+    final customer = '+9196${suffix.toString().padLeft(8, '0')}';
+    final hello = 'Meet at gate $suffix';
 
-      await tap('Explore');
-      await tap('Find photographers');
-      await tap('See Anu’s times');
-      await tap('Request a session');
-      await tester.tap(find.byType(ChoiceChip).first);
+    await app.main();
+    await until(find.widgetWithText(NavigationDestination, 'Account'));
+    await signIn(customer);
+    await tab('Explore');
+    await tap('Find photographers');
+    await tap('See Anu’s times');
+    await tap('Request a session');
+    await press(find.byType(ChoiceChip));
+    await press(find.textContaining('Everyone is 18 or older'));
+    await tap('Send request');
+    await until(find.text('Awaiting response'));
+    for (var i = 0; i < 3; i++) {
+      await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(CheckboxListTile).first);
-      await tester.tap(find.byType(CheckboxListTile).first);
-      await tester.pumpAndSettle();
-      await tap('Send request');
-      await until(find.text('Awaiting response'));
-      for (var i = 0; i < 3; i++) {
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-      }
-      await tap('Bookings');
-      await tap('Anu · Awaiting response');
-      await tap('Withdraw request');
-      await tester.tap(find.text('Withdraw request').last);
-      await tester.pumpAndSettle();
-      await until(find.text('Withdrawn'));
-      await FirebaseAuth.instance.signOut();
-    },
-  );
+    }
+
+    // The seeded photographer answers from their own account.
+    await signIn('+919000000001');
+    await tab('Bookings');
+    await until(find.text('Photography jobs'));
+    await tap('Awaiting response');
+    await tap('Accept request');
+    await tap('Accept request');
+    await until(find.text('Confirmed'));
+    await tester.enterText(find.byType(TextField), hello);
+    await press(find.byTooltip('Send message'));
+    await until(find.text(hello));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await signIn(customer);
+    await tab('Bookings');
+    await tap('Confirmed');
+    await until(find.text(hello));
+    await tap('Cancel booking');
+    await tester.enterText(find.byType(TextField).last, 'Finished testing');
+    await tester.pumpAndSettle();
+    await tap('Cancel booking');
+    await until(find.text('Cancelled'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tab('Account');
+    await tap('Delete my account');
+    await tap('Delete my account');
+    await until(find.text('Mobile number'));
+    expect(FirebaseAuth.instance.currentUser, isNull);
+  });
 }

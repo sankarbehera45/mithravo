@@ -105,6 +105,22 @@ class _DetailsState extends State<Details> {
             ],
           ],
         ),
+        bottomNavigationBar:
+            enabled && details != null && details.openings.isNotEmpty
+            ? PinnedAction(
+                PrimaryAction(
+                  'Request a session',
+                  onPressed: () => openPage(
+                    context,
+                    RequestPage(
+                      widget.criteria,
+                      details,
+                      source: widget.source,
+                    ),
+                  ),
+                ),
+              )
+            : null,
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -179,22 +195,6 @@ class _DetailsState extends State<Details> {
                             ),
                           ),
                           const SizedBox(height: Space.xl),
-                          if (enabled &&
-                              details != null &&
-                              details.openings.isNotEmpty) ...[
-                            PrimaryAction(
-                              'Request a session',
-                              onPressed: () => openPage(
-                                context,
-                                RequestPage(
-                                  widget.criteria,
-                                  details,
-                                  source: widget.source,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: Space.xl),
-                          ],
                           _Section('Your package'),
                           Fact(
                             Icons.photo_library_outlined,
@@ -241,12 +241,14 @@ class _DetailsState extends State<Details> {
                             'Payment',
                             enabled ? 'Pay the photographer directly.' : 'Booking isn’t open yet. Once available, you’ll pay the photographer directly.',
                           ),
-                          const SizedBox(height: Space.sm),
-                          PrimaryAction(
-                            'Back to photographers',
-                            icon: Icons.arrow_back,
-                            onPressed: () => Navigator.pop(context),
-                          ),
+                          if (!enabled) ...[
+                            const SizedBox(height: Space.sm),
+                            PrimaryAction(
+                              'Back to photographers',
+                              icon: Icons.arrow_back,
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ],
                         ],
                       ),
               ),

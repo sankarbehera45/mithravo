@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/brand.dart';
 import '../../../core/widgets/controls.dart';
 import '../domain/market.dart';
 
@@ -46,6 +47,18 @@ class OperatorPage extends StatelessWidget {
         '${bookings.length} requests · ${bookings.where((b) => b['state'] == 'completed').length} completed',
         style: Theme.of(context).textTheme.titleMedium,
       ),
+      if (bookings.isNotEmpty)
+        Text(
+          [
+            for (final (source, label) in const [
+              ('search', 'search'),
+              ('profile', 'profile links'),
+              ('repeat', 'repeat customers'),
+              ('unknown', 'not shared'),
+            ])
+              '${bookings.where((b) => (b['source'] ?? 'unknown') == source).length} $label',
+          ].join(' · '),
+        ),
       for (final b in bookings.where((b) => b['followUp']))
         Fact(
           Icons.schedule,
@@ -55,8 +68,10 @@ class OperatorPage extends StatelessWidget {
       if (data.rows('photos').isNotEmpty) const Section('Portfolio review'),
       for (final p in data.rows('photos'))
         ExpansionTile(
-          title: Text(p['owner']),
-          subtitle: Text(p['state']),
+          title: Text(p['name'] ?? 'New photographer'),
+          subtitle: Text(
+            p['state'] == 'pending' ? 'Waiting for review' : 'Published',
+          ),
           children: [
             PortfolioPhoto(key: ValueKey(p['photo']), item: p),
             Wrap(
@@ -78,14 +93,35 @@ class OperatorPage extends StatelessWidget {
       for (final a in data.rows('applications'))
         ExpansionTile(
           title: Text(a['performerName']),
-          subtitle: Text('${a['area']} · ${price(a['totalPaise'])}'),
+          subtitle: Text(
+            '${areaLabel(a['area'])} · ${price(a['totalPaise'])}'
+            '${a['live'] == true ? ' · Changes to a live listing' : ''}',
+          ),
+          childrenPadding: const EdgeInsets.only(top: Space.md),
           children: [
-            for (final entry in a.entries)
-              if (!['version', 'id'].contains(entry.key))
-                ListTile(
-                  title: Text(entry.key),
-                  subtitle: SelectableText('${entry.value}'),
-                ),
+            Fact(
+              Icons.person_outline,
+              a['kind'] == 'business'
+                  ? 'Business · ${a['businessName']}'
+                  : 'Individual',
+              a['about'],
+            ),
+            Fact(
+              Icons.workspace_premium_outlined,
+              '${a['experienceYears']} years of experience',
+              'Speaks ${(a['languages'] as List).join(', ')}',
+            ),
+            Fact(
+              Icons.location_on_outlined,
+              'Works from ${areaLabel(a['area'])}',
+              'Travels up to ${a['travelLimitKm']} km',
+            ),
+            Fact(
+              Icons.photo_library_outlined,
+              '${styleLabel(a['style'])} · ${a['durationMinutes']} min · photos in ${a['deliveryDays']} days',
+              a['inclusions'],
+            ),
+            Fact(Icons.remove_circle_outline, 'Not included', a['exclusions']),
             Wrap(
               children: [
                 decision(
@@ -109,7 +145,12 @@ class OperatorPage extends StatelessWidget {
       for (final c in data.rows('cases'))
         ExpansionTile(
           title: Text(c['reason']),
-          subtitle: Text(c['action']),
+          subtitle: Text(switch (c['action']) {
+            'report' => 'Reported problem',
+            'block' => 'Blocked contact',
+            'appeal' => 'Appeal',
+            _ => 'Question',
+          }),
           children: [
             SelectableText('From ${c['actor']} · ${when(c['at'])}'),
             if (c['booking'] != null) SelectableText('Booking ${c['booking']}'),
@@ -123,7 +164,7 @@ class OperatorPage extends StatelessWidget {
         children: [
           for (final b in bookings)
             ExpansionTile(
-              title: Text('${b['name']} · ${b['state']}'),
+              title: Text('${b['name']} · ${statusLabel(b['state'])}'),
               subtitle: Text(when(b['start'])),
               children: [
                 SelectableText('Booking ${b['id']}\nCustomer ${b['customer']}'),

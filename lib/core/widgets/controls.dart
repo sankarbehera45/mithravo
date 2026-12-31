@@ -30,6 +30,36 @@ class PrimaryAction extends StatelessWidget {
   );
 }
 
+/// Keeps the way forward in view below a long page.
+class PinnedAction extends StatelessWidget {
+  const PinnedAction(this.child, {super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Brand.paper,
+      border: Border(top: BorderSide(color: Brand.rule)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Align(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Space.column),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.edge,
+              vertical: Space.md,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class FormRow extends StatelessWidget {
   const FormRow({
     super.key,

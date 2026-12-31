@@ -48,6 +48,7 @@ class ApplicationViewModel extends ViewModel {
   ApplicationStep get step => _step;
   ApplicationIssue? get issue => _issue;
   ApplicationState get state => _saved?.state ?? ApplicationState.none;
+  String? get feedback => _saved?.feedback;
   bool get phoneVerified => _saved?.phoneVerified ?? false;
   bool get emailVerified => _saved?.emailVerified ?? false;
   Set<Consent> get agreed => Set.unmodifiable(_agreed);
@@ -124,6 +125,8 @@ class ApplicationViewModel extends ViewModel {
 
   Future<void> withdraw() =>
       _run(() async => _accept(await _gateway.withdraw()));
+
+  Future<void> revise() => _run(() async => _accept(await _gateway.revise()));
 
   ApplicationDraft get draft {
     final rupees = _number(Answer.totalRupees);

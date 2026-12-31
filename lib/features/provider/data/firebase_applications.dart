@@ -44,6 +44,9 @@ class FirebaseApplications implements ApplicationGateway {
   @override
   Future<ProviderApplication> withdraw() => _post({'action': 'withdraw'});
 
+  @override
+  Future<ProviderApplication> revise() => _post({'action': 'revise'});
+
   Future<ProviderApplication> _post(Map<String, Object> body) async {
     final uri = endpoint;
     if (uri == null) throw ApplicationIssue.configuration;
@@ -110,6 +113,7 @@ ProviderApplication _decode(Map<String, dynamic> data) {
     state: ApplicationState.values.byName(data['state'] as String),
     phoneVerified: data['phoneVerified'] as bool,
     emailVerified: data['emailVerified'] as bool,
+    feedback: data['feedback'] as String?,
     draft: ApplicationDraft(
       kind: kind == null ? null : ProviderKind.values.byName(kind),
       businessName: draft['businessName'] as String? ?? '',

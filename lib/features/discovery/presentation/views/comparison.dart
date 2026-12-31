@@ -90,7 +90,7 @@ class _ComparePageState extends State<ComparePage> {
                                 Text(switch (label) {
                                   'Total' => price(o.totalPaise),
                                   'Session' =>
-                                    '${o.style} · ${o.durationMinutes} min',
+                                    '${photography.styles[o.style] ?? o.style} · ${o.durationMinutes} min',
                                   'Distance' =>
                                     '${(o.distanceM / 1000).toStringAsFixed(1)} km',
                                   'Next opening' =>

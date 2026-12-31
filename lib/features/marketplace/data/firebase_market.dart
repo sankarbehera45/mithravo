@@ -33,6 +33,7 @@ class FirebaseMarket implements Market {
         'changed' => 'The terms changed. Reopen the session to review them.',
         'unavailable' =>
           'That time is no longer available. Choose another opening.',
+        'activeBookings' => 'You still have an open request or session. Finish or cancel it first.',
         'input' => 'Check the details and try again.',
         _ => 'This may have changed. Refresh and check the latest status.',
       });

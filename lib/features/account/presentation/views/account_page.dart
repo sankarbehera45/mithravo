@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/motion.dart';
+import '../../../marketplace/domain/market.dart';
+import '../../../marketplace/presentation/services.dart';
 import '../../../provider/domain/application.dart';
 import '../../../provider/presentation/views/application_page.dart';
 import '../../domain/account.dart';
@@ -41,6 +43,24 @@ class _AccountPageState extends State<AccountPage> {
           PhoneForm(widget.account, onVerified: () => Navigator.pop(sheet)),
     ),
   );
+
+  Future<void> _delete(Market market) async {
+    final sure = await prompt(
+      context,
+      'Delete my account',
+      hint:
+          'This removes your profile, photos, favourites and sign-in for good. '
+          'Finished bookings stay with the other person, without your messages.',
+    );
+    if (sure == null || !mounted) return;
+    try {
+      await market.call('deleteAccount');
+      await _model.signOut();
+      if (mounted) notice(context, 'Your account was deleted.');
+    } on MarketError catch (e) {
+      if (mounted) notice(context, e.message);
+    }
+  }
 
   void _offerServices(ApplicationGateway applications) => Navigator.of(context)
       .push<void>(
@@ -142,6 +162,15 @@ class _AccountPageState extends State<AccountPage> {
         child: const Text('Sign out'),
       ),
     ),
+    if (Services.maybe(context) case final services?)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          style: TextButton.styleFrom(foregroundColor: Brand.error),
+          onPressed: _model.busy ? null : () => _delete(services.market),
+          child: const Text('Delete my account'),
+        ),
+      ),
   ];
 
   @override

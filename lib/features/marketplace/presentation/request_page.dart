@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/brand.dart';
 import '../../../core/widgets/controls.dart';
+import '../../../core/widgets/motion.dart';
 import '../domain/market.dart';
 
 import '../../discovery/domain/search.dart';
@@ -29,6 +30,7 @@ class _RequestPageState extends State<RequestPage> {
   bool adult = false, busy = false, attribute = false;
   String? error;
   final keys = <DateTime, String>{};
+  final _times = GlobalKey(), _consent = GlobalKey();
   @override
   void initState() {
     super.initState();
@@ -42,7 +44,23 @@ class _RequestPageState extends State<RequestPage> {
 
   Future<void> submit() async {
     final services = Services.of(context);
-    if (busy || selected == null || !adult) return;
+    if (busy) return;
+    if (selected == null || !adult) {
+      setState(
+        () => error = selected == null
+            ? 'Choose a time first.'
+            : 'Tick the box to confirm everyone is 18 or older.',
+      );
+      final missing = (selected == null ? _times : _consent).currentContext;
+      if (missing != null) {
+        await Scrollable.ensureVisible(
+          missing,
+          alignment: .3,
+          duration: motion(context),
+        );
+      }
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -85,80 +103,137 @@ class _RequestPageState extends State<RequestPage> {
           widget.replaces == null ? 'Request a session' : 'Change session time',
         ),
       ),
+      bottomNavigationBar: PinnedAction(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (error case final error?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error,
+                    style: const TextStyle(color: Brand.error),
+                  ),
+                ),
+              ),
+            PrimaryAction(
+              busy ? 'Sending…' : 'Send request',
+              onPressed: busy ? null : submit,
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Space.column),
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(Space.edge),
-              children: [
-                Text(
-                  '${o.name} · ${price(o.totalPaise)} total',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text(
-                  '${widget.criteria.area.label} · ${o.style} · ${o.durationMinutes} min',
-                ),
-                const Section('Choose a time in India'),
-                for (final day in days.entries) ...[
-                  Text(day.key),
-                  Wrap(
-                    spacing: Space.sm,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      for (final time in day.value)
-                        ChoiceChip(
-                          label: Text(sessionTime(time)),
-                          selected: time == selected,
-                          onSelected: busy
-                              ? null
-                              : (_) => setState(() => selected = time),
+                      Avatar(o.name, size: 56),
+                      const SizedBox(width: Space.lg),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${o.name} · ${price(o.totalPaise)} total',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            Text(
+                              '${styleLabel(o.style)} · ${o.durationMinutes} min · ${widget.criteria.area.label}',
+                            ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
+                  Section('Choose a time', key: _times),
+                  const Text('All times are in India.'),
                   const SizedBox(height: Space.md),
+                  for (final day in days.entries) ...[
+                    Text(day.key),
+                    Wrap(
+                      spacing: Space.sm,
+                      children: [
+                        for (final time in day.value)
+                          ChoiceChip(
+                            label: Text(sessionTime(time)),
+                            selected: time == selected,
+                            onSelected: busy
+                                ? null
+                                : (_) => setState(() {
+                                    selected = time;
+                                    error = null;
+                                  }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.md),
+                  ],
+                  const Divider(),
+                  const Section('Before you request'),
+                  Fact(
+                    Icons.photo_library_outlined,
+                    'Photos within ${o.deliveryDays} days',
+                    o.inclusions,
+                  ),
+                  Fact(
+                    Icons.remove_circle_outline,
+                    'Not included',
+                    o.exclusions,
+                  ),
+                  Fact(
+                    Icons.payments_outlined,
+                    'Travel included',
+                    'Pay ${o.name} directly',
+                  ),
+                  Fact(
+                    Icons.schedule,
+                    'What happens next',
+                    '${o.name} has two working hours to answer (9 am–6 pm, every day). '
+                        'It’s booked only once they accept.',
+                  ),
+                  if (widget.replaces != null)
+                    const Text(
+                      'Your current time stays confirmed until the new request is accepted.',
+                    ),
+                  CheckboxListTile(
+                    key: _consent,
+                    contentPadding: EdgeInsets.zero,
+                    value: adult,
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() {
+                            adult = v!;
+                            error = null;
+                          }),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text(
+                      'Everyone is 18 or older. We’ll meet in a public place.',
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: attribute,
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() => attribute = v!),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text(
+                      'Allow Mithravo to record how I found this session (optional)',
+                    ),
+                  ),
                 ],
-                const Divider(),
-                const Section('Before you request'),
-                Fact(
-                  Icons.photo_library_outlined,
-                  'Within ${o.deliveryDays} days',
-                  o.inclusions,
-                ),
-                Fact(Icons.remove_circle_outline, 'Not included', o.exclusions),
-                const Text(
-                  'Travel included. Pay the photographer directly. Confirmation requires acceptance within two staffed hours, 9 am–6 pm IST daily.',
-                ),
-                if (widget.replaces != null)
-                  const Text(
-                    'Your current time stays confirmed until the new request is accepted.',
-                  ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: adult,
-                  onChanged: busy ? null : (v) => setState(() => adult = v!),
-                  title: const Text(
-                    'Everyone is 18 or older. We’ll meet in a public place.',
-                  ),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: attribute,
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() => attribute = v!),
-                  title: const Text(
-                    'Allow Mithravo to record how I found this session (optional)',
-                  ),
-                ),
-                if (error != null)
-                  Text(error!, style: const TextStyle(color: Brand.warning)),
-                const SizedBox(height: Space.md),
-                PrimaryAction(
-                  busy ? 'Sending…' : 'Send request',
-                  onPressed: busy || selected == null || !adult ? null : submit,
-                ),
-              ],
+              ),
             ),
           ),
         ),

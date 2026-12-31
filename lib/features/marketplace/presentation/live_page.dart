@@ -6,6 +6,7 @@ import '../domain/market.dart';
 import 'dart:async';
 
 import '../../../core/view_model.dart';
+import '../../../core/widgets/feedback.dart';
 import 'services.dart';
 
 class LiveModel extends ViewModel {
@@ -16,9 +17,13 @@ class LiveModel extends ViewModel {
   RecordData? data;
   bool busy = false;
   String? error;
+  var _request = 0;
 
-  Future<void> load([String? command, RecordData input = const {}]) async {
-    if (busy) return;
+  /// Loads the page. A [command] runs first and blocks a second tap meanwhile.
+  /// Returns whether everything worked.
+  Future<bool> load([String? command, RecordData input = const {}]) async {
+    if (busy) return false;
+    final request = ++_request;
     update(() {
       busy = true;
       error = null;
@@ -26,11 +31,25 @@ class LiveModel extends ViewModel {
     try {
       if (command != null) await api.call(command, input);
       final result = await api.call(action, fields);
-      update(() => data = result);
+      if (request == _request) update(() => data = result);
+      return true;
     } on MarketError catch (e) {
       update(() => error = e.message);
+      return false;
     } finally {
       update(() => busy = false);
+    }
+  }
+
+  /// Checks for news without interrupting. A tap made meanwhile wins.
+  Future<void> refresh() async {
+    if (busy) return;
+    final request = ++_request;
+    try {
+      final result = await api.call(action, fields);
+      if (request == _request) update(() => data = result);
+    } on MarketError {
+      // The next check, or the person's own action, reports a real problem.
     }
   }
 }
@@ -43,11 +62,15 @@ class LivePage extends StatefulWidget {
     this.action = 'dashboard',
     this.fields = const {},
     this.operator = false,
+    this.footer,
   });
   final String title, action;
   final RecordData fields;
   final bool operator;
   final List<Widget> Function(BuildContext, LiveModel, RecordData) content;
+
+  /// Stays in view below the scrolling content.
+  final Widget? Function(BuildContext, LiveModel, RecordData)? footer;
   @override
   State<LivePage> createState() => _LivePageState();
 }
@@ -70,7 +93,7 @@ class _LivePageState extends State<LivePage> {
             WidgetsBinding.instance.lifecycleState ==
                 AppLifecycleState.resumed &&
             model.error == null) {
-          model.load();
+          model.refresh();
         }
       });
     }
@@ -102,30 +125,50 @@ class _LivePageState extends State<LivePage> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Space.column),
-            child: RefreshIndicator(
-              onRefresh: () => model.load(),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(Space.edge),
-                children: [
-                  if (model.busy) const LinearProgressIndicator(),
-                  if (model.error case final message?) ...[
-                    Text(message, style: const TextStyle(color: Brand.warning)),
-                    TextButton(
-                      onPressed: () => model.load(),
-                      child: const Text('Refresh status'),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 3,
+                  child: model.busy && model.data != null
+                      ? const LinearProgressIndicator()
+                      : null,
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () => model.load(),
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(Space.edge),
+                      children: [
+                        if (model.busy && model.data == null)
+                          LoadingRows(
+                            label: 'Loading ${widget.title.toLowerCase()}',
+                          ),
+                        if (model.error case final message?) ...[
+                          Text(
+                            message,
+                            style: const TextStyle(color: Brand.warning),
+                          ),
+                          TextButton(
+                            onPressed: () => model.load(),
+                            child: const Text('Refresh status'),
+                          ),
+                        ],
+                        if (model.data case final data?)
+                          AbsorbPointer(
+                            absorbing: model.busy,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: widget.content(context, model, data),
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
-                  if (model.data case final data?)
-                    AbsorbPointer(
-                      absorbing: model.busy,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: widget.content(context, model, data),
-                      ),
-                    ),
-                ],
-              ),
+                  ),
+                ),
+                if (model.data case final data?)
+                  ?widget.footer?.call(context, model, data),
+              ],
             ),
           ),
         ),

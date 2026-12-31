@@ -64,11 +64,15 @@ class ProviderApplication {
     required this.draft,
     required this.phoneVerified,
     required this.emailVerified,
+    this.feedback,
   });
   final ApplicationState state;
   final ApplicationDraft draft;
   final bool phoneVerified;
   final bool emailVerified;
+
+  /// What the reviewer asked to change, when an application came back.
+  final String? feedback;
 }
 
 enum ApplicationIssue implements Exception {
@@ -91,4 +95,8 @@ abstract interface class ApplicationGateway {
 
   /// Takes a sent application back so that it can be changed.
   Future<ProviderApplication> withdraw();
+
+  /// Opens approved answers for changes. The live listing stays as it is
+  /// until the changes are approved.
+  Future<ProviderApplication> revise();
 }

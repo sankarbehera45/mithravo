@@ -252,11 +252,20 @@ class _ApplicationPageState extends State<ApplicationPage> {
       );
     }
     if (_editing) {
-      return switch (_model.step) {
+      final step = switch (_model.step) {
         ApplicationStep.profile => ProfileStep(_model),
         ApplicationStep.package => PackageStep(_model),
         ApplicationStep.review => ReviewStep(_model),
       };
+      final feedback = _model.feedback;
+      if (feedback == null) return step;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Fact(Icons.feedback_outlined, 'Please change this', feedback),
+          step,
+        ],
+      );
     }
     final approved = _model.state == ApplicationState.approved;
     return Column(
@@ -272,13 +281,24 @@ class _ApplicationPageState extends State<ApplicationPage> {
           ),
         const SizedBox(height: Space.xl),
         ApplicationSummary(_model),
-        if (!approved) ...[
-          _error(),
-          TextButton(
-            onPressed: _model.busy ? null : _model.withdraw,
-            child: const Text('Take back and make changes'),
+        _error(),
+        if (approved)
+          const Text(
+            'Changes are checked before customers see them. Your current '
+            'listing stays live meanwhile.',
           ),
-        ],
+        TextButton(
+          onPressed: _model.busy
+              ? null
+              : approved
+              ? _model.revise
+              : _model.withdraw,
+          child: Text(
+            approved
+                ? 'Change profile or package'
+                : 'Take back and make changes',
+          ),
+        ),
       ],
     );
   }

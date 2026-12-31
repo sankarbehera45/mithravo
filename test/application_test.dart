@@ -50,6 +50,9 @@ class _Gateway implements ApplicationGateway {
   }
 
   @override
+  Future<ProviderApplication> revise() => withdraw();
+
+  @override
   Future<ProviderApplication> withdraw() {
     state = ApplicationState.draft;
     return _reply();
