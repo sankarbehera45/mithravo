@@ -10,11 +10,13 @@ function deadline(now) {
   return remaining <= 0 ? start + 2 * hour : midnight + day + 9 * hour + remaining;
 }
 
-function available(profile, offer, start, replacing) {
+function available(profile, offer, start, replacing, now) {
   const buffer = (profile.bufferMinutes ?? 30) * minute;
   const end = start + offer.durationMinutes * minute;
   return (profile.reservations ?? []).every(slot =>
     (replacing && slot.id === replacing) ||
+    // An accepted time that was never paid for is free again.
+    (slot.until && slot.until <= now) ||
     end + buffer <= slot.start || start >= slot.end + buffer);
 }
 

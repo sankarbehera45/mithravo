@@ -3,6 +3,7 @@ const { FieldValue } = require('firebase-admin/firestore');
 const { id, check, text, offerRef, status } = require('./bookings');
 const { daylight } = require('./schedule');
 const { supports } = require('./search');
+const { settle } = require('./payments');
 
 async function operations(db, auth, who, input, now = Date.now()) {
   const uid = who.uid, {action} = input;
@@ -30,6 +31,7 @@ async function operations(db, auth, who, input, now = Date.now()) {
           live:providers.some(p=>p.id===d.id && p.get('active'))})),
         cases:cases.map(d=>({id:d.id,...d.data()})),
         bookings:bookings.map(d=>({id:d.id,name:d.get('terms.name'),state:status(d.data(),now),source:d.get('source'),
+          payment:d.get('payment') ?? null,
           customer:d.get('customer'), provider:d.get('provider'), start:d.get('start'),
           followUp:d.get('state') === 'delivered' && d.get('followUp') <= now})),
         providers:providers.map(d=>({id:d.id,name:d.get('displayName'),active:d.get('active')})),
@@ -88,6 +90,21 @@ async function operations(db, auth, who, input, now = Date.now()) {
       const item = await tx.get(db.doc('cases/'+target));
       check(item.get('state') === 'open' && item.get('actor') !== uid);
       tx.update(item.ref,{state:'closed',decision:reason});
+    } else if (action === 'release' || action === 'refund') {
+      const booking = await tx.get(db.doc('bookings/'+target));
+      const b = booking.data();
+      check(b?.payment?.state === 'held');
+      check(![b.customer,b.provider].includes(uid),'denied');
+      const profile = await tx.get(db.doc('providers/'+b.provider));
+      // Paying out needs a session the photographer says was delivered.
+      check(action === 'refund' || b.state === 'delivered');
+      const done = action === 'release';
+      tx.update(booking.ref,{state:done?'completed':'refunded',updated:now,
+        ...settle(db,tx,target,b,done?'released':'refunded',now)});
+      tx.create(booking.ref.collection('events').doc(),{action,actor:uid,at:now});
+      if (!done && b.start > now && profile.exists) {
+        tx.update(profile.ref,{reservations:(profile.get('reservations')??[]).filter(r=>r.id!==target)});
+      }
     } else if (action === 'hide') {
       const review = await tx.get(db.doc('reviews/'+target));
       check(review.get('visible') === true);

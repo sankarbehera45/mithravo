@@ -3,7 +3,7 @@
 const { getStorage } = require('firebase-admin/storage');
 const { check, status, offerRef } = require('./bookings');
 
-const open = ['pending', 'confirmed', 'attended', 'delivered'];
+const open = ['pending', 'accepted', 'confirmed', 'attended', 'delivered'];
 
 /// Removes a person and everything only they need. Finished bookings stay for
 /// the other participant, without the words this person wrote.

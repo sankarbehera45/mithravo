@@ -19,8 +19,10 @@ const ask = (uid = 'customer', overrides = {}) => db.runTransaction(tx =>
 const run = (booking, action, uid = 'anu', extra = {}, at = now) => db.runTransaction(tx =>
   change(db, tx, person(uid), { booking, action, ...extra }, at));
 
+const pay = (id, uid = 'customer', at = now) => run(id,'pay',uid,{amount:args.terms.totalPaise},at);
+
 beforeEach(async () => {
-  for (const name of ['requests','pending','blocks','bookings','reviews','accounts']) {
+  for (const name of ['requests','pending','blocks','bookings','reviews','accounts','ledger']) {
     await db.recursiveDelete(db.collection(name));
   }
   await populate(db, now);
@@ -68,6 +70,8 @@ test('self booking, price changes, stale starts, blocked and suspended accounts 
 test('attendance and delivery alone cannot unlock a review, receipt permits one', async () => {
   const { id } = await ask();
   await run(id,'accept');
+  await assert.rejects(run(id,'message','customer',{body:'Early',retry:'early'}));
+  await pay(id);
   const msg = {body:'Meet near the public entrance',retry:'msg'};
   await assert.rejects(run(id,'message','stranger',msg));
   await run(id,'message','customer',msg);
@@ -88,11 +92,16 @@ test('attendance and delivery alone cannot unlock a review, receipt permits one'
 test('rescheduling keeps original until both agree', async () => {
   const first = await ask();
   await run(first.id,'accept');
+  await pay(first.id);
   const next = await ask('customer',{retry:'move',replaces:first.id,start:args.start+day});
   const original = db.doc('bookings/'+first.id);
   assert.equal((await original.get()).get('state'),'confirmed');
   await run(next.id,'accept');
   assert.equal((await original.get()).get('state'),'rescheduled');
+  // The money follows the session, and is held once.
+  assert.equal((await original.get()).get('payment.state'),'moved');
+  const moved = (await db.doc('bookings/'+next.id).get()).data();
+  assert.deepEqual([moved.state,moved.payment.state],['confirmed','held']);
 });
 
 const { operations } = require('../operations');
@@ -207,6 +216,7 @@ test('deleting an account waits for open bookings, then removes the person', asy
   const {id} = await ask('customer',{offerId:listing.offerId,terms,retry:'leaver1'});
   await assert.rejects(erase(db,auth,person('leaver'),now),{code:'activeBookings'});
   await run(id,'accept','leaver');
+  await run(id,'pay','customer',{amount:100000});
   await run(id,'message','leaver',{body:'My private number',retry:'m1'});
   await run(id,'message','customer',{body:'Thank you',retry:'m2'});
   await run(id,'cancel','leaver',{reason:'Moving away'});
@@ -222,4 +232,91 @@ test('deleting an account waits for open bookings, then removes the person', asy
   await erase(db,auth,person('leaver'),now);
   await db.doc('operators/reviewer').set({active:true});
   await assert.rejects(erase(db,auth,person('reviewer'),now),{code:'denied'});
+});
+
+const paid = async id => (await db.doc('bookings/'+id).get()).get('payment');
+const ledger = async id => (await db.collection('ledger').where('booking','==',id).get())
+  .docs.map(d=>d.get('kind')).sort();
+
+test('payment is held after acceptance and released less 5% only on receipt', async () => {
+  const {id} = await ask();
+  await assert.rejects(pay(id));
+  assert.equal((await run(id,'accept')).state,'accepted');
+  await assert.rejects(pay(id,'anu'));
+  await assert.rejects(run(id,'pay','customer',{amount:1}));
+  await assert.rejects(run(id,'attend','anu',{},args.start));
+  const results = await Promise.allSettled([pay(id),pay(id)]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  assert.deepEqual(await ledger(id),['hold']);
+  await run(id,'attend','anu',{},args.start);
+  await run(id,'deliver','anu',{body:'Gallery'},args.start+hour);
+  assert.equal((await paid(id)).state,'held');
+  await assert.rejects(run(id,'receive','anu',{},args.start+day));
+  await run(id,'receive','customer',{},args.start+day);
+  const {state,amount,fee,payout} = await paid(id);
+  assert.deepEqual({state,amount,fee,payout},{state:'released',amount:180000,fee:9000,payout:171000});
+  assert.deepEqual(await ledger(id),['hold','released']);
+  const seen = async uid => (await market(db,person(uid),{action:'thread',booking:id},now));
+  assert.equal((await seen('customer')).earning,undefined);
+  assert.equal((await seen('anu')).earning.payout,171000);
+});
+
+test('an unpaid time is free again after a day', async () => {
+  const {id} = await ask();
+  await run(id,'accept');
+  const next = async at => (await details(db,{category,area,id:'anu'},at)).nextStart;
+  assert.equal(await next(now),args.start+day);
+  await assert.rejects(pay(id,'customer',now+day));
+  assert.equal((await market(db,person('customer'),{action:'thread',booking:id},now+day)).state,'unpaid');
+  // Search needs a day's notice, so look at the slot itself.
+  const {available} = require('../schedule');
+  const profile = (await db.doc('providers/anu').get()).data();
+  assert.equal(available(profile,{durationMinutes:45},args.start,null,now+day-1),false);
+  assert.equal(available(profile,{durationMinutes:45},args.start,null,now+day),true);
+});
+
+test('cancelling refunds in full, and a missed delivery can be claimed back', async () => {
+  const first = await ask();
+  await run(first.id,'accept');
+  await pay(first.id);
+  await run(first.id,'cancel','anu',{reason:'Unwell'});
+  assert.deepEqual([(await paid(first.id)).state,(await paid(first.id)).amount,(await paid(first.id)).fee],
+    ['refunded',180000,0]);
+  const {id} = await ask('customer',{retry:'again'});
+  await run(id,'accept');
+  await pay(id);
+  const due = (await db.doc('bookings/'+id).get()).get('due');
+  await assert.rejects(run(id,'refund','customer',{},due));
+  await assert.rejects(run(id,'refund','anu',{},due+1));
+  assert.equal((await run(id,'refund','customer',{},due+1)).state,'refunded');
+  await assert.rejects(run(id,'refund','customer',{},due+2));
+  assert.deepEqual(await ledger(id),['hold','refunded']);
+});
+
+test('staff settle a stuck payment once, and never their own', async () => {
+  await db.doc('operators/reviewer').set({active:true});
+  const ops = input => operations(db,getAuth(app),person('reviewer'),input,now);
+  const {id} = await ask();
+  await run(id,'accept');
+  await pay(id);
+  const decide = action => ops({action,target:id,reason:'Checked with both'});
+  await assert.rejects(decide('release'));
+  await run(id,'attend','anu',{},args.start);
+  await run(id,'deliver','anu',{body:'Gallery'},args.start+hour);
+  await decide('release');
+  assert.equal((await paid(id)).state,'released');
+  await assert.rejects(decide('refund'));
+  const own = await ask('reviewer',{retry:'own',start:args.start+day});
+  await run(own.id,'accept');
+  await pay(own.id,'reviewer');
+  await assert.rejects(ops({action:'refund',target:own.id,reason:'Mine'}));
+});
+
+test('without the emulator nobody can pretend to pay', () => {
+  const {hold} = require('../payments');
+  const saved = process.env.FIRESTORE_EMULATOR_HOST;
+  delete process.env.FIRESTORE_EMULATOR_HOST;
+  try {
+    assert.throws(()=>hold(db,null,'x',{terms:{totalPaise:1}},now),{code:'paymentsClosed'});
+  } finally { process.env.FIRESTORE_EMULATOR_HOST = saved; }
 });

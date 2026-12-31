@@ -125,7 +125,7 @@ async function search(db, input, now = Date.now()) {
       if (input.language && !p.languages?.some(l=>l.toLowerCase()===input.language.toLowerCase())) return [];
       if ((p.experienceYears??0)<(input.experience??0) || (input.portfolio && !p.portfolio?.length)) return [];
       if (input.rating && (!p.count || p.stars/p.count<input.rating)) return [];
-      const nextStart = openings(m.offer, now, input.date).find(t => available(p, m.offer, t) &&
+      const nextStart = openings(m.offer, now, input.date).find(t => available(p, m.offer, t, null, now) &&
         (!input.period || ((t+ist)%day<day/2?'Morning':'Afternoon')===input.period));
       return nextStart ? [{ ...m.terms, nextStart, id: m.id, name: p.displayName }] : [];
     });
@@ -151,7 +151,7 @@ async function details(db, input, now = Date.now()) {
   if (!terms) return null;
   const profile = (await db.collection('providers').doc(offer.providerId).get()).data();
   if (!approvedFor(profile, input.category)) return null;
-  const free = openings(offer, now).filter(t => available(profile, offer, t));
+  const free = openings(offer, now).filter(t => available(profile, offer, t, null, now));
   if (!free.length) return null;
   const reviews = profile.count ? (await db.collection('reviews').where('provider','==',offer.providerId).get())
     .docs.filter(d=>d.get('visible')===true).sort((a,b)=>b.get('at')-a.get('at'))

@@ -3,7 +3,8 @@
 const { createHash } = require('node:crypto');
 const { Refused } = require('./applications');
 const { approvedFor, candidate, supports } = require('./search');
-const { day, minute, available, deadline, daylight } = require('./schedule');
+const { commissionBps, hold, settle, shown } = require('./payments');
+const { day, hour, minute, available, deadline, daylight } = require('./schedule');
 
 function check(ok, code = 'conflict') {
   if (!ok) throw new Refused(code === 'input' ? 400 : code === 'denied' ? 403 : 409, code);
@@ -17,7 +18,8 @@ function text(value, max = 600) {
   return value.trim();
 }
 const key = (...values) => createHash('sha256').update(JSON.stringify(values)).digest('hex');
-const status = (b, now) => b.state === 'pending' && b.deadline <= now ? 'expired' : b.state;
+const status = (b, now) => b.state === 'pending' && b.deadline <= now ? 'expired'
+  : b.state === 'accepted' && b.payBy <= now ? 'unpaid' : b.state;
 const offerRef = (db, b) => db.doc('categories/' + id(b.category) + '/areas/' + id(b.area) + '/offers/' + id(b.offerId));
 const blockRef = (db, a, b) => db.doc('blocks/' + key(...[a,b].sort()));
 
@@ -26,7 +28,8 @@ function summary(doc, uid, now) {
   return { id: doc.id, role: b.provider === uid ? 'provider' : 'customer',
     state: status(b, now), start: b.start, deadline: b.deadline, terms: b.terms,
     area: b.area, category: b.category, offerId: b.offerId, updated: b.updated,
-    due: b.due, reviewed: !!b.reviewed, replacement: !!b.replaces };
+    due: b.due, reviewed: !!b.reviewed, replacement: !!b.replaces,
+    payBy: b.payBy ?? null, ...shown(b, b.provider === uid) };
 }
 
 async function eligibility(db, tx, b, now, accepting) {
@@ -44,7 +47,7 @@ async function eligibility(db, tx, b, now, accepting) {
     blockRef(db, b.customer, provider), db.doc('accounts/' + b.customer), db.doc('accounts/' + provider));
   const p = profile.data();
   check(!blocked.exists && !customer.get('suspended') && !owner.get('suspended'), 'denied');
-  check(approvedFor(p, b.category) && available(p, offer, start, b.replaces), 'unavailable');
+  check(approvedFor(p, b.category) && available(p, offer, start, b.replaces, now), 'unavailable');
   const { nextStart, ...publicTerms } = base;
   const terms = { ...publicTerms, name: p.displayName };
   check(Object.keys(terms).every(k => b.terms?.[k] === terms[k]), 'changed');
@@ -80,7 +83,7 @@ async function request(db, tx, who, input, now) {
   const source = input.attribution === true && ['profile', 'search', 'repeat'].includes(input.source)
     ? input.source : 'unknown';
   tx.create(ref, { ...args, terms: current.terms, provider: current.provider, source,
-    adult: true, state: 'pending', created: now, updated: now, deadline: deadline(now),
+    commissionBps, adult: true, state: 'pending', created: now, updated: now, deadline: deadline(now),
     due: start + current.terms.durationMinutes * minute + current.terms.deliveryDays * day });
   tx.set(requestRef, { booking: ref.id });
   tx.set(unique, { booking: ref.id });
@@ -110,10 +113,10 @@ async function change(db, tx, who, input, now) {
     return save(customer ? 'withdrawn' : 'declined');
   }
   if (action === 'cancel') {
-    check(state === 'confirmed' && b.start > now);
+    check(['accepted', 'confirmed'].includes(state) && b.start > now);
     const profile = await tx.get(db.doc('providers/' + b.provider));
     tx.update(profile.ref, { reservations: profile.get('reservations').filter(r => r.id !== ref.id) });
-    return save('cancelled', { reason: text(input.reason) });
+    return save('cancelled', { reason: text(input.reason), ...settle(db, tx, ref.id, b, 'refunded', now) });
   }
   const [account, blocked] = await tx.getAll(db.doc('accounts/' + who.uid), blockRef(db,b.customer,b.provider));
   check(!account.get('suspended'), 'denied');
@@ -122,14 +125,39 @@ async function change(db, tx, who, input, now) {
     const { profile } = await eligibility(db, tx, b, now, true);
     const reservations = (profile.get('reservations') ?? []).filter(r =>
       r.end > now - day && r.id !== b.replaces);
+    // The time is held for a day while the customer pays, never into the session.
+    const payBy = Math.min(now + day, b.start - 2 * hour);
+    check(payBy > now, 'unavailable');
+    let payment = null;
     if (b.replaces) {
       const old = await tx.get(db.doc('bookings/' + b.replaces));
-      check(old.get('state') === 'confirmed' && old.get('start') > now);
-      tx.update(old.ref, { state: 'rescheduled', updated: now, replacedBy: ref.id });
+      const before = old.data();
+      check(before.state === 'confirmed' && before.start > now);
+      // The same price carries over. A different one is refunded and paid again.
+      const same = before.payment?.state === 'held' && before.payment.amount === b.terms.totalPaise;
+      if (same) payment = hold(db, tx, ref.id, b, now, old.id);
+      tx.update(old.ref, { state: 'rescheduled', updated: now, replacedBy: ref.id,
+        ...settle(db, tx, old.id, before, same ? 'moved' : 'refunded', now) });
     }
-    reservations.push({ id: ref.id, start: b.start, end: b.start + b.terms.durationMinutes * minute });
+    reservations.push({ id: ref.id, start: b.start, end: b.start + b.terms.durationMinutes * minute,
+      ...(payment ? {} : { until: payBy }) });
     tx.update(profile.ref, { reservations });
-    return save('confirmed');
+    return payment ? save('confirmed', { payment }) : save('accepted', { payBy });
+  }
+  if (action === 'pay') {
+    check(customer && state === 'accepted' && !blocked.exists);
+    const [profile, owner] = await tx.getAll(db.doc('providers/' + b.provider), db.doc('accounts/' + b.provider));
+    check(profile.get('active') && !owner.get('suspended'), 'unavailable');
+    // The person must have seen this exact amount.
+    check(input.amount === b.terms.totalPaise, 'changed');
+    tx.update(profile.ref, { reservations: profile.get('reservations').map(({ until, ...slot }) =>
+      slot.id === ref.id || !until ? slot : { ...slot, until }) });
+    return save('confirmed', { payment: hold(db, tx, ref.id, b, now) });
+  }
+  if (action === 'refund') {
+    // The promised day passed and nothing was marked delivered.
+    check(customer && ['confirmed', 'attended'].includes(state) && now > b.due && b.payment?.state === 'held');
+    return save('refunded', settle(db, tx, ref.id, b, 'refunded', now));
   }
   if (action === 'message') {
     check(!blocked.exists && ['confirmed','attended','delivered'].includes(state), 'denied');
@@ -151,7 +179,7 @@ async function change(db, tx, who, input, now) {
   }
   if (action === 'receive') {
     check(customer && state === 'delivered');
-    return save('completed', { receivedAt: now });
+    return save('completed', { receivedAt: now, ...settle(db, tx, ref.id, b, 'released', now) });
   }
   if (action === 'review') {
     check(customer && state === 'completed' && !b.reviewed);
