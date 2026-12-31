@@ -11,6 +11,7 @@ import '../../domain/search.dart';
 import 'filters.dart';
 import 'quick_filters.dart';
 import 'results.dart';
+import 'session_calendar.dart';
 import 'skyline.dart';
 
 class Discovery extends StatefulWidget {
@@ -47,13 +48,10 @@ class _DiscoveryState extends State<Discovery> {
   Future<void> _pickDate() async {
     final now = indiaTime(DateTime.now());
     final first = DateTime(now.year, now.month, now.day + 1);
-    final date = await showDatePicker(
-      context: context,
-      firstDate: first,
-      currentDate: DateTime(now.year, now.month, now.day),
-      initialDate: _date == null || _date!.isBefore(first) ? first : _date,
-      lastDate: DateTime(first.year + 1, first.month, first.day),
-      helpText: 'Session date in India · 24 hours ahead',
+    final date = await showSessionCalendar(
+      context,
+      first: first,
+      selected: _date,
     );
     if (mounted && date != null) setState(() => _date = date);
   }

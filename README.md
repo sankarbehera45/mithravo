@@ -90,7 +90,7 @@ Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Star
 
 ## Verification record · 31 December 2026
 
-- Formatting and Flutter analysis passed. All 33 Flutter unit and widget tests and 13 Firebase emulator tests passed.
+- Formatting and Flutter analysis passed. All 35 Flutter unit and widget tests and 13 Firebase emulator tests passed.
 - The standalone Dart client returned Anu and Kiran at the BRD boundaries and no Madhapur offers. An iOS debug simulator build succeeded. One device integration test passed on an iPhone 16 simulator running iOS 18.6 against the seeded local functions, including opening a session and returning to the results.
 - Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. There is no booking workflow yet. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
 - No Android SDK was detected. Android builds, physical device validation and the proposed load target remain unverified. The initial simulator run encountered a local Functions discovery timeout. Starting the emulators first resolved it. See the Firebase guide for the local timeout setting.

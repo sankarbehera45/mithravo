@@ -32,3 +32,7 @@ The skyline rises once over 850 ms. Switching tabs and selecting a style use 220
 ## Layout review
 
 The first screen identifies the service and city, then location, date, radius, total budget, style and one action. Location selection explains manual and optional device entry. Photographers appear with initials until approved photos exist. Results show the chosen area, all-in price, approximate distance and terms. No fake inventory, ratings or badges. Later profile pages lead with consented work and a named provider, then exclusions, edits and delivery time above the request action.
+
+### Session calendar
+
+Tap the date row to open the [animated calendar](screens/calendar.gif). Swipe horizontally or use the arrows to browse months. Tap a day to preview it, then confirm the date shown on the button. Closing or dragging the sheet down discards the edit. The sheet uses a 380 ms entrance, a 330 ms month change and a 260 ms selection animation. Reduce Motion removes the timed transitions. The date is interpreted in India and the server still checks each start against the 24-hour lead time.

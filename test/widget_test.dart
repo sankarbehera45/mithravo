@@ -63,6 +63,34 @@ Future<void> tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('calendar honors reduced motion at large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(Mithravo(search: _Search(), locator: _Denied()));
+    await tap(tester, 'Any date');
+    final days = tester.widgetList<AnimatedScale>(
+      find.descendant(
+        of: find.byType(PageView),
+        matching: find.byType(AnimatedScale),
+      ),
+    );
+    expect(days, isNotEmpty);
+    expect(days.every((day) => day.duration == Duration.zero), isTrue);
+    final apply = find.textContaining('Use ');
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear date'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('quick day and style apply to search and can be reset', (
     tester,
   ) async {
@@ -104,10 +132,36 @@ void main() {
     );
   });
 
+  testWidgets('swipe months, cancel a change and apply a new day', (
+    tester,
+  ) async {
+    await tester.pumpWidget(Mithravo(search: _Search(), locator: _Denied()));
+    await tap(tester, 'Any date');
+    await tester.fling(find.byType(PageView), const Offset(-450, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close calendar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Any date'), findsOneWidget);
+    await tap(tester, 'Any date');
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12'));
+    await tester.pumpAndSettle();
+    final apply = find.textContaining('Use ');
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('12 '), findsOneWidget);
+  });
+
   testWidgets('choosing an Indian calendar day can be undone', (tester) async {
     await tester.pumpWidget(Mithravo(search: _Search(), locator: _Denied()));
     await tap(tester, 'Any date');
-    await tap(tester, 'OK');
+    await tester.ensureVisible(find.textContaining('Use '));
+    await tester.tap(find.textContaining('Use '));
+    await tester.pumpAndSettle();
     expect(find.text('Any date'), findsNothing);
     final clear = find.byTooltip('Clear date');
     await tester.ensureVisible(clear);
