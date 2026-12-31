@@ -11,19 +11,50 @@ class _Denied implements AreaLocator {
 
 class _Search implements OfferSearch {
   bool offline = false;
+  List<Offer> offers = [];
+  SearchIssue? detailsIssue;
   final requests = <Criteria>[];
 
   @override
   Future<SearchPage> find(Criteria criteria, {Cursor? after}) async {
     requests.add(criteria);
     if (offline) throw SearchIssue.connection;
-    return (items: <Offer>[], after: null);
+    return (items: offers, after: null);
+  }
+
+  @override
+  Future<OfferDetails> details(Criteria criteria, String id) async {
+    if (detailsIssue case final issue?) throw issue;
+    return OfferDetails(
+      offer: _anu(190000),
+      about: 'Portraits in natural light.',
+      languages: ['Telugu', 'English'],
+      experienceYears: 4,
+      openings: [
+        DateTime.utc(2027, 1, 3, 10, 30),
+        DateTime.utc(2027, 1, 3, 11, 30),
+      ],
+    );
   }
 }
+
+Offer _anu(int paise) => Offer(
+  id: 'q1',
+  name: 'Anu',
+  style: 'solo',
+  distanceM: 1200,
+  totalPaise: paise,
+  durationMinutes: 45,
+  inclusions: '12 edited portraits',
+  exclusions: 'Prints',
+  deliveryDays: 3,
+  nextStart: DateTime.utc(2027, 1, 3, 10, 30),
+);
 
 Future<void> tap(WidgetTester tester, String label) async {
   final target = find.text(label);
   await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
   await tester.tap(target);
   await tester.pumpAndSettle();
 }
@@ -119,4 +150,68 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('opening a result retries and then shows fresh terms', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final search = _Search()
+      ..offers = [_anu(180000)]
+      ..detailsIssue = SearchIssue.connection;
+    await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
+    await tap(tester, 'Find photographers');
+    await tap(tester, 'See Anu’s times');
+    expect(find.text('₹1,800 total'), findsOneWidget);
+    expect(find.textContaining('Check your connection'), findsOneWidget);
+    search.detailsIssue = null;
+    await tap(tester, 'Try again');
+    expect(find.text('₹1,900 total'), findsOneWidget);
+    expect(find.text('Sun, 3 Jan 2027'), findsOneWidget);
+    expect(find.text('4:00 PM, 5:00 PM'), findsOneWidget);
+    expect(find.textContaining('Speaks Telugu, English'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantics.dispose();
+  });
+
+  testWidgets('a withdrawn session leaves the results on any way back', (
+    tester,
+  ) async {
+    for (final back in ['Back to results', null]) {
+      final search = _Search()
+        ..offers = [_anu(180000)]
+        ..detailsIssue = SearchIssue.withdrawn;
+      await tester.pumpWidget(
+        Mithravo(key: UniqueKey(), search: search, locator: _Denied()),
+      );
+      await tap(tester, 'Find photographers');
+      await tap(tester, 'See Anu’s times');
+      expect(find.textContaining('no longer available'), findsOneWidget);
+      if (back != null) {
+        await tap(tester, back);
+      } else {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Anu'), findsNothing);
+      expect(find.text('No matching sessions'), findsOneWidget);
+    }
+  });
+
+  testWidgets('details fit a compact screen at double text size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final search = _Search()..offers = [_anu(180000)];
+    await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
+    await tap(tester, 'Find photographers');
+    await tap(tester, 'See Anu’s times');
+    await tester.ensureVisible(find.textContaining('Booking isn’t open'));
+    expect(tester.takeException(), isNull);
+  });
 }

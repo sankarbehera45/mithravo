@@ -5,6 +5,8 @@ const { FieldPath } = require('firebase-admin/firestore');
 const day = 86400000;
 const ist = 330 * 60000;
 const pageSize = 20;
+const maxRadiusKm = 50;
+const maxOpenings = 30;
 const slug = value => typeof value === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(value);
 const identifier = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const positive = n => Number.isSafeInteger(n) && n > 0;
@@ -18,7 +20,7 @@ function validate(input) {
   if (!input || typeof input !== 'object' ||
       Object.keys(input).some(key => !allowed.includes(key)) ||
       !slug(input.category) || !slug(input.area) ||
-      !positive(input.radiusKm) || input.radiusKm > 50 ||
+      !positive(input.radiusKm) || input.radiusKm > maxRadiusKm ||
       ('budgetPaise' in input && !positive(input.budgetPaise)) ||
       ('style' in input && !slug(input.style))) throw new InvalidSearch();
   if ('date' in input) {
@@ -37,6 +39,25 @@ function validate(input) {
   }
 }
 
+// Upcoming starts with at least 24 hours' notice, earliest first.
+function openings(offer, now, date) {
+  const starts = offer.starts.filter(start => Number.isSafeInteger(start) &&
+    start >= now + day && start < 8640000000000000 - ist &&
+    (!date || calendarDay(start) === date));
+  return [...new Set(starts)].sort((a, b) => a - b);
+}
+
+function approvedFor(profile, category) {
+  return profile?.active === true && profile.identityChecked === true &&
+    profile.emailVerified === true && Array.isArray(profile.approvedCategories) &&
+    profile.approvedCategories.includes(category) && Boolean(text(profile.displayName));
+}
+
+function supports(config, area) {
+  return config?.active === true && config.model === 'scheduled' &&
+    Array.isArray(config.areas) && config.areas.includes(area) && Array.isArray(config.styles);
+}
+
 // Availability comes from server-published openings, never from the caller.
 // This projection is informational. Reservation needs a new transaction.
 function candidate(offer, input, now, styles) {
@@ -50,13 +71,8 @@ function candidate(offer, input, now, styles) {
       !text(offer.inclusions) || !text(offer.exclusions) || !Array.isArray(offer.starts)) {
     return null;
   }
-  let next = Infinity;
-  for (const start of offer.starts) {
-    if (!Number.isSafeInteger(start) || start < now + day || start >= next ||
-        start >= 8640000000000000 - ist) continue;
-    if (!input.date || calendarDay(start) === input.date) next = start;
-  }
-  if (!Number.isFinite(next)) return null;
+  const [next] = openings(offer, now, input.date);
+  if (next === undefined) return null;
   return {
     style: offer.style,
     distanceM: offer.distanceM,
@@ -73,9 +89,7 @@ async function search(db, input, now = Date.now()) {
   validate(input);
   const category = db.collection('categories').doc(input.category);
   const config = (await category.get()).data();
-  if (config?.active !== true || config.model !== 'scheduled' ||
-      !Array.isArray(config.areas) || !config.areas.includes(input.area) ||
-      !Array.isArray(config.styles) || (input.style && !config.styles.includes(input.style))) {
+  if (!supports(config, input.area) || (input.style && !config.styles.includes(input.style))) {
     return { items: [], after: null };
   }
   let query = category.collection('areas').doc(input.area).collection('offers')
@@ -91,21 +105,48 @@ async function search(db, input, now = Date.now()) {
     const terms = candidate(offer, input, now, config.styles);
     if (!terms) continue;
     refs.set(offer.providerId, db.collection('providers').doc(offer.providerId));
-    matches.push({ id: offer.providerId, terms });
+    matches.push({ id: doc.id, providerId: offer.providerId, terms });
   }
   const profiles = refs.size ? await db.getAll(...refs.values()) : [];
   const approved = new Map();
   for (const profile of profiles) {
     const p = profile.data();
-    if (p?.active === true && p.identityChecked === true && p.emailVerified === true &&
-        Array.isArray(p.approvedCategories) && p.approvedCategories.includes(input.category) &&
-        text(p.displayName)) approved.set(profile.id, p.displayName);
+    if (approvedFor(p, input.category)) approved.set(profile.id, p.displayName);
   }
-  const items = matches.filter(m => approved.has(m.id))
-    .map(m => ({ ...m.terms, name: approved.get(m.id) }));
+  const items = matches.filter(m => approved.has(m.providerId))
+    .map(m => ({ ...m.terms, id: m.id, name: approved.get(m.providerId) }));
   const last = docs[pageSize - 1];
   const after = docs.length > pageSize ? { id: last.id, distanceM: last.get('distanceM') } : null;
   return { items, after };
 }
 
-module.exports = { search, InvalidSearch };
+// Reads one package again so a result opened later never shows withdrawn terms.
+// Returns null for anything a guest may not see, without saying why.
+async function details(db, input, now = Date.now()) {
+  if (!input || typeof input !== 'object' ||
+      Object.keys(input).some(key => !['category', 'area', 'id'].includes(key)) ||
+      !slug(input.category) || !slug(input.area) || !identifier(input.id)) {
+    throw new InvalidSearch();
+  }
+  const category = db.collection('categories').doc(input.category);
+  const [config, listing] = await db.getAll(category,
+    category.collection('areas').doc(input.area).collection('offers').doc(input.id));
+  if (!supports(config.data(), input.area) || !listing.exists) return null;
+  const offer = listing.data();
+  const terms = candidate(offer, { radiusKm: maxRadiusKm }, now, config.data().styles);
+  if (!terms) return null;
+  const profile = (await db.collection('providers').doc(offer.providerId).get()).data();
+  if (!approvedFor(profile, input.category)) return null;
+  return {
+    ...terms,
+    id: input.id,
+    name: profile.displayName,
+    about: text(profile.about) ? profile.about : null,
+    languages: Array.isArray(profile.languages)
+      ? profile.languages.filter(text).slice(0, 10) : [],
+    experienceYears: positive(profile.experienceYears) ? profile.experienceYears : null,
+    openings: openings(offer, now).slice(0, maxOpenings),
+  };
+}
+
+module.exports = { search, details, InvalidSearch };

@@ -15,6 +15,7 @@ void main() {
       Future<void> tap(String text) async {
         final label = find.text(text);
         await tester.ensureVisible(label);
+        await tester.pumpAndSettle();
         await tester.tap(label);
         await tester.pumpAndSettle();
       }
@@ -27,6 +28,12 @@ void main() {
       expect(find.text('Kiran'), findsOneWidget);
       expect(find.text('Maya'), findsNothing);
       expect(find.text('Ravi'), findsNothing);
+      await tap('See Anu’s times');
+      expect(find.text('Open times'), findsOneWidget);
+      expect(find.textContaining('Speaks Telugu, English'), findsOneWidget);
+      expect(find.text('₹1,800 total'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tap('Edit search');
       await tap('Gachibowli');
       await tap('Madhapur');

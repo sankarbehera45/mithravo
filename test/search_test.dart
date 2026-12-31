@@ -56,6 +56,52 @@ void main() {
     },
   );
 
+  test(
+    'details decode fresh terms and separate withdrawn from broken',
+    () async {
+      var status = 200;
+      var languages = '["Telugu"]';
+      final api = FirebaseSearch(
+        uri,
+        detailsEndpoint: uri,
+        send: (url, {headers, body, encoding}) async {
+          expect(jsonDecode(body as String), {
+            'category': 'photography',
+            'area': 'gachibowli',
+            'id': 'q1',
+          });
+          return http.Response(
+            '{"id":"q1","name":"Anu","style":"solo","distanceM":1200,'
+            '"totalPaise":180000,"durationMinutes":45,"inclusions":"12 edits",'
+            '"exclusions":"Prints","deliveryDays":3,"nextStart":1000,'
+            '"about":null,"experienceYears":null,"languages":$languages,'
+            '"openings":[1000,2000]}',
+            status,
+          );
+        },
+      );
+      final details = await api.details(criteria, 'q1');
+      expect(details.offer.totalPaise, 180000);
+      expect(details.about, isNull);
+      expect(details.languages, ['Telugu']);
+      expect(details.openings.last.millisecondsSinceEpoch, 2000);
+      languages = '[1]';
+      await expectLater(
+        api.details(criteria, 'q1'),
+        throwsA(SearchIssue.unavailable),
+      );
+      status = 410;
+      await expectLater(
+        api.details(criteria, 'q1'),
+        throwsA(SearchIssue.withdrawn),
+      );
+      await expectLater(
+        FirebaseSearch(uri).details(criteria, 'q1'),
+        throwsA(SearchIssue.configuration),
+      );
+    },
+  );
+
   test('pagination includes only the last server cursor', () async {
     final api = FirebaseSearch(
       uri,

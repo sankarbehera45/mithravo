@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/brand.dart';
 import '../../../core/widgets/feedback.dart';
 import '../domain/search.dart';
+import 'details.dart';
 
 enum SearchExit { reset }
 
@@ -54,6 +55,22 @@ class _ResultsState extends State<Results> {
     }
   }
 
+  Future<void> _open(Offer offer) async {
+    final exit = await Navigator.of(context).push<DetailsExit>(
+      MaterialPageRoute(
+        builder: (_) => Details(
+          offer: offer,
+          criteria: widget.criteria,
+          search: widget.search,
+          local: widget.local,
+        ),
+      ),
+    );
+    if (mounted && exit == DetailsExit.withdrawn) {
+      setState(() => _items.remove(offer));
+    }
+  }
+
   Widget _footer() {
     if (_loading) return const LoadingRows(label: 'Checking availability');
     if (_issue case final issue?) {
@@ -72,7 +89,7 @@ class _ResultsState extends State<Results> {
             'Live listings are unavailable in this build.',
           SearchIssue.connection =>
             'Check your connection. We’ve kept your filters.',
-          SearchIssue.unavailable =>
+          SearchIssue.unavailable || SearchIssue.withdrawn =>
             'Please try again in a moment. Your filters are saved here.',
         },
         action: edit ? 'Back to search' : 'Try again',
@@ -157,6 +174,7 @@ class _ResultsState extends State<Results> {
                 return _Package(
                   item,
                   filters.service.styles[item.style] ?? item.style,
+                  onTap: () => _open(item),
                 );
               },
             ),
@@ -168,17 +186,14 @@ class _ResultsState extends State<Results> {
 }
 
 class _Package extends StatelessWidget {
-  const _Package(this.offer, this.style);
+  const _Package(this.offer, this.style, {required this.onTap});
   final Offer offer;
   final String style;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    final when = DateFormat(
-      'EEE, d MMM y · h:mm a',
-      'en_US',
-    ).format(indiaTime(offer.nextStart));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -197,12 +212,24 @@ class _Package extends StatelessWidget {
           '$style · ${offer.durationMinutes} min · About ${(offer.distanceM / 1000).toStringAsFixed(1)} km away',
         ),
         const SizedBox(height: Space.md),
-        Text('$when IST', style: type.titleMedium),
+        Text(
+          '${sessionDay(offer.nextStart)} · ${sessionTime(offer.nextStart)} IST',
+          style: type.titleMedium,
+        ),
         const SizedBox(height: Space.xs),
         Text(offer.inclusions, style: type.bodyLarge),
         Text('Travel included · Delivery in ${offer.deliveryDays} days'),
-        Text('Excludes ${offer.exclusions}'),
-        const SizedBox(height: Space.edge),
+        Text('Not included: ${offer.exclusions}'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onTap,
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.arrow_forward),
+            label: Text('See ${offer.name}’s times'),
+          ),
+        ),
+        const SizedBox(height: Space.sm),
         const Divider(),
         const SizedBox(height: Space.edge),
       ],

@@ -4,20 +4,28 @@ const { initializeApp } = require('firebase-admin/app');
 const { onRequest } = require('firebase-functions/v2/https');
 
 initializeApp();
-exports.searchOffers = onRequest({
+
+// Both guest endpoints share the same limits, validation and redacted errors.
+const guestRead = (name, respond) => onRequest({
   region: 'asia-south1', maxInstances: 2, timeoutSeconds: 10,
 }, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (!req.is('application/json') || req.rawBody.length > 2048) return res.status(400).end();
-  // Defer Firestore initialization until a search is actually requested.
+  // Defer Firestore initialization until data is actually requested.
   const { getFirestore } = require('firebase-admin/firestore');
-  const { search, InvalidSearch } = require('./search');
+  const catalogue = require('./search');
   try {
-    res.json(await search(getFirestore(), req.body));
+    const result = await respond(catalogue, getFirestore(), req.body);
+    // 410 separates a withdrawn package from a missing endpoint, which is a 404.
+    if (result === null) return res.status(410).end();
+    res.json(result);
   } catch (error) {
-    if (error instanceof InvalidSearch) return res.status(400).end();
-    console.error('Discovery failed', error.code ?? 'unknown');
+    if (error instanceof catalogue.InvalidSearch) return res.status(400).end();
+    console.error(name + ' failed', error.code ?? 'unknown');
     res.status(503).end();
   }
 });
+
+exports.searchOffers = guestRead('Discovery', ({ search }, db, body) => search(db, body));
+exports.offerDetails = guestRead('Details', ({ details }, db, body) => details(db, body));

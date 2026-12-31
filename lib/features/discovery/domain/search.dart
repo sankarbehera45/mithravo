@@ -16,6 +16,12 @@ const photography = Service('photography', {
 DateTime indiaTime(DateTime instant) =>
     instant.toUtc().add(const Duration(hours: 5, minutes: 30));
 
+String sessionDay(DateTime instant) =>
+    DateFormat('EEE, d MMM y', 'en_US').format(indiaTime(instant));
+
+String sessionTime(DateTime instant) =>
+    DateFormat('h:mm a', 'en_US').format(indiaTime(instant));
+
 String price(int paise) => NumberFormat.currency(
   locale: 'en_IN',
   symbol: '₹',
@@ -52,6 +58,7 @@ class Criteria {
 
 class Offer {
   const Offer({
+    required this.id,
     required this.name,
     required this.style,
     required this.distanceM,
@@ -63,6 +70,7 @@ class Offer {
     required this.nextStart,
   });
 
+  final String id;
   final String name;
   final String style;
   final int distanceM;
@@ -74,11 +82,31 @@ class Offer {
   final DateTime nextStart;
 }
 
+/// One package read again from the server, with the facts a guest may see.
+class OfferDetails {
+  const OfferDetails({
+    required this.offer,
+    required this.openings,
+    this.about,
+    this.languages = const [],
+    this.experienceYears,
+  });
+
+  final Offer offer;
+  final List<DateTime> openings;
+  final String? about;
+  final List<String> languages;
+  final int? experienceYears;
+}
+
 typedef Cursor = ({String id, int distanceM});
 typedef SearchPage = ({List<Offer> items, Cursor? after});
 
 abstract interface class OfferSearch {
   Future<SearchPage> find(Criteria criteria, {Cursor? after});
+
+  /// Throws [SearchIssue.withdrawn] when the package is no longer offered.
+  Future<OfferDetails> details(Criteria criteria, String id);
 }
 
 enum SearchIssue implements Exception {
@@ -86,4 +114,5 @@ enum SearchIssue implements Exception {
   unavailable,
   input,
   configuration,
+  withdrawn,
 }
