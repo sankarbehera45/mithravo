@@ -1,6 +1,6 @@
 # Photography beta decisions
 
-Local Firebase only. The owner selected 9 am to 6 pm IST daily for response calculations. This is a test schedule, not a public staffing commitment. No payment collection, commission, commercial launch, new categories or external messages.
+Local Firebase only. The owner selected 9 am to 6 pm IST daily for response calculations. This is a test schedule, not a public staffing commitment. No real payment collection, commercial launch, new categories or external messages. The founder has since asked for held payments with a 5% commission. They are built in test mode, described below.
 
 Working assumptions for testing, pending operating policy approval
 
@@ -21,3 +21,21 @@ Deletion is refused while a request or session is open, and for staff until some
 ## Staff access
 
 The staff area appears in Bookings for people with an active record in `operators`. Only the local seed creates one. Staff can't approve, suspend or answer a case for themselves, so use separate accounts. A connected project needs its own controlled way to grant this.
+
+## Held payments in test mode
+
+| Moment | Booking | Money |
+|---|---|---|
+| Photographer accepts | Waiting for payment, time held for one day | None yet |
+| Not paid in time | Not paid in time, time released | None |
+| Customer pays | Confirmed, messages open | Full price held |
+| Either cancels before the start | Cancelled | Full refund |
+| Nothing marked delivered by the agreed day | Customer can claim | Full refund |
+| Customer confirms the photos | Completed | 95% to the photographer, 5% to Mithravo |
+| Customer never confirms, or a dispute | Staff decide with a reason | Release or full refund |
+
+Each booking keeps the fee it was made with. Every movement is written once to `ledger`. Moving a session at the same price moves the payment with it. A different price is refunded and paid again.
+
+A timer never pays anyone. After delivery with no answer for 48 hours, staff follow up.
+
+`functions/payments.js` refuses to act outside the emulator. Before real money, a licensed payment partner must hold and split the funds, and its signed callbacks must drive these states. That also needs photographer bank and identity onboarding, tax treatment of the commission, a refund policy, reconciliation, and legal and founder approval. The BRD places this in the paid release.

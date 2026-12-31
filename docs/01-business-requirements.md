@@ -8,7 +8,7 @@ A visitor or resident in Hyderabad should be able to compare a named photographe
 
 ## Pilot and limits
 
-Start with consenting adults, Gachibowli and Madhapur, daytime at agreed public places, one named photographer and scheduled portrait packages. Customers pay the provider directly. No commission in manual validation or limited beta. Leave home visits, minors, weddings, urgent work, rentals, public leads, silent substitution, background tracking, paid placement, checkout and other services out. R12–14 and R20 wait for commercial approval (private quotes, up to five offers, partner payments, configurable fees, reconciliation). R15 and new category workflows wait for independent validation.
+Start with consenting adults, Gachibowli and Madhapur, daytime at agreed public places, one named photographer and scheduled portrait packages. Customers pay the provider directly. The founder later chose held payments with a 5% commission, which exist in test mode only until the paid release is approved. No commission in manual validation or limited beta. Leave home visits, minors, weddings, urgent work, rentals, public leads, silent substitution, background tracking, paid placement, checkout and other services out. R12–14 and R20 wait for commercial approval (private quotes, up to five offers, partner payments, configurable fees, reconciliation). R15 and new category workflows wait for independent validation.
 
 ## Beta acceptance contract
 

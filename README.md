@@ -10,7 +10,9 @@ Use the Account tab to sign in with a phone code or Google. Adding the second me
 
 Signed-in people can open **Offer your services** from their account to draft a photographer profile and first package, then send it for review. Sending needs a verified phone and a Google account. A staff member then approves it or returns it with a note. Approved photographers add open times, manage portfolio photos and can change their terms, which stay unpublished until approved again.
 
-A customer picks a time and sends a request. It becomes a booking only when the photographer accepts. **Bookings** holds requests, private messages, delivery, one review per completed session, favourites and support. People can compare up to three photographers, share a profile link, and delete their account once nothing is open.
+A customer picks a time and sends a request. When the photographer accepts, the time is held for a day while the customer pays. Paying confirms the session. The payment is held until the customer confirms the photos, then the photographer receives it less a 5% fee. Cancelling before the session refunds it in full. Locally this is a test payment and no real money moves.
+
+The switch at the top changes sides. **Book a session** has Explore and Bookings. **Offer services** has Jobs, Availability and Earnings. **Bookings** holds requests, private messages, delivery, one review per completed session, favourites and support. People can compare up to three photographers, share a profile link, and delete their account once nothing is open.
 
 ### Try both sides locally
 
@@ -75,7 +77,7 @@ flutter analyze
 flutter test
 ```
 
-Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `account_test.dart`, `application_test.dart` and `booking_test.dart` from the same folder for sign-in, photographer sign-up and a full request between a customer and a photographer. Add `--dart-define=LOCAL_GOOGLE=tester` to the account test, so it does not need the fictional Google visitor you may have linked by hand.
+Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For the phone journeys run `tool/test_journeys.sh DEVICE_ID`. It starts separate local services with fresh data, so bookings you made by hand are never touched. Add names such as `booking discovery` to run only those.
 
 To check the same Firebase endpoint without booting a device, run `dart run tool/check_search.dart` with the local inventory seeded.
 
@@ -88,11 +90,11 @@ To check the same Firebase endpoint without booting a device, run `dart run tool
 
 ## Remaining beta work
 
-Everything runs only against the local services so far. Still open: a connected environment and deployment, push notifications, retention rules and a backup restore, analytics with disclosure, a web page for profile links, QR codes, unread markers, the 20-user search load target, release signing, real-device and screen-reader checks, and a security and legal review. Quotes, online payment, commission and other categories belong to later BRD stages. See the roadmap for exit criteria.
+Everything runs only against the local services so far. Still open: a connected environment and deployment, push notifications, retention rules and a backup restore, analytics with disclosure, a web page for profile links, QR codes, unread markers, the 20-user search load target, release signing, real-device and screen-reader checks, and a security and legal review. Payments work in test mode only and need a licensed partner. Quotes and other categories belong to later BRD stages. See the roadmap for exit criteria.
 
 ## Review material
 
-[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png) · [Portrait sessions](docs/screens/portrait-sessions.png) · [Session details preview](docs/screens/details.png) · [Bookings](docs/screens/bookings.png) · [Booking and messages](docs/screens/booking.png) · [Request](docs/screens/request.png) · [Sign-in preview](docs/screens/account.png)
+[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png) · [Portrait sessions](docs/screens/portrait-sessions.png) · [Session details preview](docs/screens/details.png) · [Bookings](docs/screens/bookings.png) · [Booking and messages](docs/screens/booking.png) · [Request](docs/screens/request.png) · [Payment](docs/screens/payment.png) · [Jobs](docs/screens/jobs.png) · [Earnings](docs/screens/earnings.png) · [Sign-in preview](docs/screens/account.png)
 
 The fictional listings use [licensed sample photographs](assets/sample_portraits/CREDITS.md) in local debug mode. Tap a sample cover to open it full screen and pinch to zoom. Connected listings show only portfolio photos that staff approved.
 
@@ -104,7 +106,7 @@ Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Star
 
 ## Verification record · 31 December 2026
 
-- Formatting and Flutter analysis passed. All 47 Flutter unit and widget tests and 23 Firebase emulator tests passed.
+- Formatting and Flutter analysis passed. All 49 Flutter unit and widget tests and 28 Firebase emulator tests passed.
 - The standalone Dart client returned Anu and Kiran at the BRD boundaries and no Madhapur offers. An iOS debug simulator build succeeded. One device integration test passed on an iPhone 16 simulator running iOS 18.6 against the seeded local functions, including opening a session and returning to the results.
-- Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. A customer and the seeded photographer completed a request, acceptance, message and cancellation there, followed by account deletion. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
+- Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. A customer and the seeded photographer completed a request, acceptance, test payment, message and refunded cancellation there, followed by account deletion. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
 - No Android SDK was detected. Android builds, physical device validation and the proposed load target remain unverified. The initial simulator run encountered a local Functions discovery timeout. Starting the emulators first resolved it. See the Firebase guide for the local timeout setting.
