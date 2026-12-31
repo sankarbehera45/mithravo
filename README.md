@@ -102,7 +102,7 @@ The previews are rendered Flutter widgets with the SDK's Roboto and Material fon
 
 ## Walk through the commits
 
-Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Start from the preserved starter (42b6dd7). The initial design and product guides (2b8b027) explain why the pilot stays narrow. The shared controls (857d239) show how a sheet returns a selection to the caller. The Firebase function and access tests (768706e) show how the server filters a page. Follow the guest flow commit (0142ff1) to see these parts connected. Run the checks above before committing a change.
+Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Start from the preserved starter (d6b3e22). The initial design and product guides (7b52271) explain why the pilot stays narrow. The shared controls (6a4a69f) show how a sheet returns a selection to the caller. The Firebase function and access tests (d58d6ed) show how the server filters a page. Follow the guest flow commit (0c93848) to see these parts connected. Run the checks above before committing a change.
 
 ## Verification record · 31 December 2026
 
