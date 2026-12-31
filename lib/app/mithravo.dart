@@ -8,6 +8,8 @@ import '../features/discovery/presentation/views/discovery.dart';
 import '../features/location/domain/locality.dart';
 import '../features/provider/domain/application.dart';
 import 'home.dart';
+import '../features/marketplace/domain/market.dart';
+import '../features/marketplace/presentation/services.dart';
 
 class Mithravo extends StatelessWidget {
   const Mithravo({
@@ -16,6 +18,9 @@ class Mithravo extends StatelessWidget {
     required this.locator,
     this.account,
     this.applications,
+    this.photos,
+    this.market,
+    this.operations,
     this.local = false,
   });
   final OfferSearch search;
@@ -27,12 +32,25 @@ class Mithravo extends StatelessWidget {
   /// Null when this build cannot take photographer sign-ups.
   final ApplicationGateway? applications;
   final bool local;
+  final Market? market, operations, photos;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Mithravo',
+    initialRoute: '/',
     debugShowCheckedModeBanner: false,
     theme: Brand.light,
+    builder: (context, child) => account == null || market == null
+        ? child!
+        : Services(
+            account: account!,
+            market: market!,
+            photos: photos,
+            operations: operations,
+            search: search,
+            local: local,
+            child: child!,
+          ),
     home: switch (account) {
       null => _explore,
       final account => Home(

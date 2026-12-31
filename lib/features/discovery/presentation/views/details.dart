@@ -7,6 +7,11 @@ import '../../../../core/widgets/motion.dart';
 import '../../domain/search.dart';
 import '../view_models/details_view_model.dart';
 import 'portrait.dart';
+import '../../../marketplace/presentation/portfolio.dart';
+import '../../../marketplace/domain/market.dart';
+import '../../../marketplace/presentation/profile.dart';
+import '../../../marketplace/presentation/services.dart';
+import '../../../marketplace/presentation/request_page.dart';
 
 enum DetailsExit { withdrawn }
 
@@ -17,11 +22,13 @@ class Details extends StatefulWidget {
     required this.criteria,
     required this.search,
     required this.local,
+    this.source = 'search',
   });
   final Offer offer;
   final Criteria criteria;
   final OfferSearch search;
   final bool local;
+  final String source;
 
   @override
   State<Details> createState() => _DetailsState();
@@ -70,6 +77,7 @@ class _DetailsState extends State<Details> {
 
   Widget _page() {
     final details = _model.details;
+    final enabled = Services.maybe(context) != null;
     final withdrawn = _model.withdrawn;
     final offer = _model.offer;
     return PopScope<DetailsExit>(
@@ -78,7 +86,25 @@ class _DetailsState extends State<Details> {
         if (!popped) Navigator.of(context).pop(DetailsExit.withdrawn);
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Session details')),
+        appBar: AppBar(
+          title: const Text('Session details'),
+          actions: [
+            if (enabled && details != null) ...[
+              IconButton(
+                tooltip: 'Save favourite',
+                onPressed: () =>
+                    saveProfile(context, listingKey(widget.criteria, offer)),
+                icon: const Icon(Icons.favorite_border),
+              ),
+              IconButton(
+                tooltip: 'Copy profile link',
+                onPressed: () =>
+                    shareProfile(context, listingKey(widget.criteria, offer)),
+                icon: const Icon(Icons.link),
+              ),
+            ],
+          ],
+        ),
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -111,6 +137,29 @@ class _DetailsState extends State<Details> {
                             SessionCover(path),
                             const SizedBox(height: Space.lg),
                           ],
+                          if (details != null &&
+                              details.portfolio.isNotEmpty &&
+                              Services.maybe(context)?.photos != null) ...[
+                            SizedBox(
+                              height: 230,
+                              child: PageView.builder(
+                                itemCount: details.portfolio.length,
+                                itemBuilder: (context, index) => PortfolioPhoto(
+                                  key: ValueKey(details.portfolio[index]),
+                                  guest: true,
+                                  item: {
+                                    ...listingKey(widget.criteria, offer),
+                                    'photo': details.portfolio[index],
+                                  },
+                                ),
+                              ),
+                            ),
+                            if (details.portfolio.length > 1)
+                              Text(
+                                'Swipe to see all ${details.portfolio.length} photos',
+                              ),
+                            const SizedBox(height: Space.lg),
+                          ],
                           _Heading(offer, widget.criteria),
                           const SizedBox(height: Space.edge),
                           Smooth(
@@ -130,6 +179,22 @@ class _DetailsState extends State<Details> {
                             ),
                           ),
                           const SizedBox(height: Space.xl),
+                          if (enabled &&
+                              details != null &&
+                              details.openings.isNotEmpty) ...[
+                            PrimaryAction(
+                              'Request a session',
+                              onPressed: () => openPage(
+                                context,
+                                RequestPage(
+                                  widget.criteria,
+                                  details,
+                                  source: widget.source,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Space.xl),
+                          ],
                           _Section('Your package'),
                           Fact(
                             Icons.photo_library_outlined,
@@ -148,12 +213,33 @@ class _DetailsState extends State<Details> {
                             'Not included',
                             offer.exclusions,
                           ),
-                          if (details != null) _About(details),
+                          if (details != null) ...[
+                            _About(details),
+                            const Text(
+                              'Identity checked · Photography approved',
+                            ),
+                            if (details.rating == null)
+                              const Text('No verified reviews yet')
+                            else
+                              ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                title: Text(
+                                  '${details.rating!.toStringAsFixed(1)} / 5 · ${details.count} verified reviews',
+                                ),
+                                children: [
+                                  for (final review in details.reviews)
+                                    ListTile(
+                                      title: Text(review.body),
+                                      subtitle: Text('${review.stars} / 5'),
+                                    ),
+                                ],
+                              ),
+                          ],
                           const _Rule(),
-                          const Fact(
+                          Fact(
                             Icons.payments_outlined,
                             'Payment',
-                            'Booking isn’t open yet. Once available, you’ll pay the photographer directly.',
+                            enabled ? 'Pay the photographer directly.' : 'Booking isn’t open yet. Once available, you’ll pay the photographer directly.',
                           ),
                           const SizedBox(height: Space.sm),
                           PrimaryAction(

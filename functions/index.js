@@ -21,6 +21,7 @@ const guestRead = (name, respond) => onRequest({
     if (result === null) return res.status(410).end();
     res.json(result);
   } catch (error) {
+    if (error instanceof require('./applications').Refused) return res.status(404).end();
     if (error instanceof catalogue.InvalidSearch) return res.status(400).end();
     console.error(name + ' failed', error.code ?? 'unknown');
     res.status(503).end();
@@ -31,12 +32,12 @@ exports.searchOffers = guestRead('Discovery', ({ search }, db, body) => search(d
 exports.offerDetails = guestRead('Details', ({ details }, db, body) => details(db, body));
 
 // Acts only for the person proven by the Firebase ID token.
-const authenticated = respond => onRequest({
+const authenticated = (respond,limit=16384) => onRequest({
   region: 'asia-south1', maxInstances: 2, timeoutSeconds: 10,
 }, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
-  if (!req.is('application/json') || req.rawBody.length > 16384) return res.status(400).end();
+  if (!req.is('application/json') || req.rawBody.length > limit) return res.status(400).end();
   const { getAuth } = require('firebase-admin/auth');
   const { getFirestore } = require('firebase-admin/firestore');
   const { identify, Refused } = require('./applications');
@@ -55,6 +56,9 @@ const authenticated = respond => onRequest({
 exports.providerApplication = authenticated((db, person, input) =>
   require('./applications').application(db, person, input));
 exports.marketplace = authenticated((db, person, input) =>
-  require('./market').market(db, person, input));
+  require('./market').market(db, person, input),3100000);
 exports.operations = authenticated((db, person, input, auth) =>
   require('./operations').operations(db, auth, person, input));
+
+exports.portfolioPhoto = guestRead('Portfolio', (_, db, input) =>
+  require('./portfolio').image(db, null, input));

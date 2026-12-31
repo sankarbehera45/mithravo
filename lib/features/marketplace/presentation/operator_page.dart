@@ -1,0 +1,160 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/controls.dart';
+import '../domain/market.dart';
+
+import '../../discovery/domain/search.dart';
+import 'services.dart';
+import 'live_page.dart';
+import 'portfolio.dart';
+
+class OperatorPage extends StatelessWidget {
+  const OperatorPage({super.key});
+  @override
+  Widget build(
+    BuildContext context,
+  ) => LivePage('Operations', operator: true, action: 'queue', (
+    context,
+    model,
+    data,
+  ) {
+    Widget decision(
+      String cmd,
+      String label,
+      String target, {
+      RecordData extra = const {},
+    }) => TextButton(
+      onPressed: () async {
+        final result = await prompt(
+          context,
+          label,
+          label: 'Decision and reason',
+          approval: cmd == 'approve',
+        );
+        if (result != null && context.mounted) {
+          await model.load(cmd, {'target': target, ...extra, ...result});
+        }
+      },
+      child: Text(label),
+    );
+    Widget account(String uid) => (data['suspended'] as List).contains(uid)
+        ? decision('restore', 'Restore account', uid)
+        : decision('suspend', 'Suspend account', uid);
+    final bookings = data.rows('bookings');
+    return [
+      Text(
+        '${bookings.length} requests · ${bookings.where((b) => b['state'] == 'completed').length} completed',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      for (final b in bookings.where((b) => b['followUp']))
+        Fact(
+          Icons.schedule,
+          'Receipt overdue · contact participants',
+          '${b['name']} · ${b['id']}',
+        ),
+      if (data.rows('photos').isNotEmpty) const Section('Portfolio review'),
+      for (final p in data.rows('photos'))
+        ExpansionTile(
+          title: Text(p['owner']),
+          subtitle: Text(p['state']),
+          children: [
+            PortfolioPhoto(key: ValueKey(p['photo']), item: p),
+            Wrap(
+              children: [
+                if (p['state'] == 'pending')
+                  decision(
+                    'publishPhoto',
+                    'Publish photo',
+                    p['photo'],
+                    extra: p,
+                  ),
+                decision('rejectPhoto', 'Remove photo', p['photo'], extra: p),
+              ],
+            ),
+          ],
+        ),
+      const Section('Applications'),
+      if (data.rows('applications').isEmpty) const Text('All caught up'),
+      for (final a in data.rows('applications'))
+        ExpansionTile(
+          title: Text(a['performerName']),
+          subtitle: Text('${a['area']} · ${price(a['totalPaise'])}'),
+          children: [
+            for (final entry in a.entries)
+              if (!['version', 'id'].contains(entry.key))
+                ListTile(
+                  title: Text(entry.key),
+                  subtitle: SelectableText('${entry.value}'),
+                ),
+            Wrap(
+              children: [
+                decision(
+                  'approve',
+                  'Approve listing',
+                  a['id'],
+                  extra: {'version': a['version']},
+                ),
+                decision(
+                  'return',
+                  'Return for changes',
+                  a['id'],
+                  extra: {'version': a['version']},
+                ),
+              ],
+            ),
+          ],
+        ),
+      const Section('Support'),
+      if (data.rows('cases').isEmpty) const Text('No open cases'),
+      for (final c in data.rows('cases'))
+        ExpansionTile(
+          title: Text(c['reason']),
+          subtitle: Text(c['action']),
+          children: [
+            SelectableText('From ${c['actor']} · ${when(c['at'])}'),
+            if (c['booking'] != null) SelectableText('Booking ${c['booking']}'),
+            if (c['subject'] != null) account(c['subject']),
+            decision('resolve', 'Resolve case', c['id']),
+          ],
+        ),
+      const Section('Manage'),
+      ExpansionTile(
+        title: const Text('Bookings'),
+        children: [
+          for (final b in bookings)
+            ExpansionTile(
+              title: Text('${b['name']} · ${b['state']}'),
+              subtitle: Text(when(b['start'])),
+              children: [
+                SelectableText('Booking ${b['id']}\nCustomer ${b['customer']}'),
+                account(b['customer']),
+              ],
+            ),
+        ],
+      ),
+      ExpansionTile(
+        title: const Text('Photographers'),
+        children: [
+          for (final p in data.rows('providers'))
+            ListTile(title: Text(p['name']), subtitle: account(p['id'])),
+        ],
+      ),
+      ExpansionTile(
+        title: const Text('Reviews'),
+        children: [
+          for (final r in data.rows('reviews'))
+            ListTile(
+              title: Text('${r['rating']}/5 · ${r['body']}'),
+              subtitle: decision('hide', 'Hide review', r['id']),
+            ),
+        ],
+      ),
+      decision(
+        'category',
+        data['active'] ? 'Pause photography' : 'Resume photography',
+        'photography',
+        extra: {'active': !data['active']},
+      ),
+    ];
+  });
+}

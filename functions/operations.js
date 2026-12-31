@@ -4,12 +4,14 @@ const { supports } = require('./search');
 
 async function operations(db, auth, who, input, now = Date.now()) {
   const uid = who.uid, {action} = input;
+  if(['publishPhoto','rejectPhoto'].includes(action))return require('./portfolio').moderate(db,who,input);
   return db.runTransaction(async tx => {
     const [role, actor, category] = await tx.getAll(db.doc('operators/'+uid),
       db.doc('accounts/'+uid),db.doc('categories/photography'));
     check(role.get('active') === true && !actor.get('suspended'),'denied');
     if (action === 'queue') {
       const rows = async collection => (await tx.get(collection)).docs;
+      const albums = await rows(db.collection('portfolios'));
       const applications = await rows(db.collection('applications').where('state','==','submitted'));
       const cases = await rows(db.collection('cases').where('state','==','open'));
       const bookings = await rows(db.collection('bookings'));
@@ -17,6 +19,7 @@ async function operations(db, auth, who, input, now = Date.now()) {
       const reviews = await rows(db.collection('reviews').where('visible','==',true));
       const suspended = await rows(db.collection('accounts').where('suspended','==',true));
       return {
+        photos:albums.flatMap(d=>d.get('photos').map(p=>({...p,owner:d.id}))),
         active:category.get('active') === true,
         applications:applications.map(d=>({id:d.id, ...d.get('draft'),version:d.get('submittedAt').toMillis()})),
         cases:cases.map(d=>({id:d.id,...d.data()})),
@@ -53,7 +56,9 @@ async function operations(db, auth, who, input, now = Date.now()) {
           input.distanceM <= d.travelLimitKm * 1000,'input');
         const listing = { category:'photography',area:d.area,
           offerId:existing.get('listing.offerId') ?? db.collection('providers').doc().id };
-        tx.set(existing.ref,{ displayName:d.performerName, active:true, identityChecked:true,
+        const album=await tx.get(db.doc('portfolios/'+target));
+        const portfolio=(album.get('photos')??[]).filter(p=>p.state==='published').map(p=>p.photo);
+        tx.set(existing.ref,{ portfolio, displayName:d.performerName, active:true, identityChecked:true,
           emailVerified:true, approvedCategories:['photography'], about:d.about, languages:d.languages,
           experienceYears:d.experienceYears, listing, bufferMinutes:30 },{merge:true});
         tx.set(offerRef(db,listing),{ providerId:target, active:true, starts:[], distanceM:input.distanceM,

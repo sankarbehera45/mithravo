@@ -11,14 +11,16 @@ class FirebaseMarket implements Market {
   @override
   Future<RecordData> call(String action, [RecordData fields = const {}]) async {
     try {
-      final bearer = await token();
-      if (bearer == null) throw const MarketError('Sign in again to continue.');
+      final bearer = action == "photo" ? null : await token();
+      if (bearer == null && action != "photo") {
+        throw const MarketError('Sign in again to continue.');
+      }
       final response = await http
           .post(
             endpoint,
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer $bearer',
+              if (bearer != null) 'Authorization': 'Bearer $bearer',
             },
             body: jsonEncode({...fields, 'action': action}),
           )

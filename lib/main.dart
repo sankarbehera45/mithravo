@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app/firebase.dart';
+import 'features/marketplace/data/firebase_market.dart';
 import 'app/mithravo.dart';
 import 'features/discovery/data/firebase_search.dart';
 import 'features/provider/data/firebase_applications.dart';
@@ -29,6 +30,13 @@ Future<void> main() async {
     'providerApplication',
     const String.fromEnvironment('APPLICATION_URL'),
   );
+  FirebaseMarket? service(String name, String configured) {
+    final uri = endpoint(name, configured);
+    return account == null || uri == null
+        ? null
+        : FirebaseMarket(uri, account.idToken);
+  }
+
   runApp(
     Mithravo(
       search: FirebaseSearch(
@@ -40,6 +48,18 @@ Future<void> main() async {
       ),
       locator: const ForegroundLocator(),
       account: account,
+      photos: service(
+        'portfolioPhoto',
+        const String.fromEnvironment('PHOTO_URL'),
+      ),
+      market: service(
+        'marketplace',
+        const String.fromEnvironment('MARKET_URL'),
+      ),
+      operations: service(
+        'operations',
+        const String.fromEnvironment('OPERATIONS_URL'),
+      ),
       applications: account == null || applicationUri == null
           ? null
           : FirebaseApplications(applicationUri, account.idToken),

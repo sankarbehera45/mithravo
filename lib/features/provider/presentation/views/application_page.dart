@@ -7,6 +7,8 @@ import '../../../../core/widgets/motion.dart';
 import '../../domain/application.dart';
 import '../view_models/application_view_model.dart';
 import 'application_steps.dart';
+import '../../../marketplace/presentation/portfolio.dart';
+import '../../../marketplace/presentation/services.dart';
 
 String _message(ApplicationIssue issue) => switch (issue) {
   ApplicationIssue.signedOut => 'Please sign in again to continue.',
@@ -261,6 +263,13 @@ class _ApplicationPageState extends State<ApplicationPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ReviewStatus(approved: approved),
+        if (Services.maybe(context) != null)
+          FormRow(
+            icon: Icons.photo_library_outlined,
+            label: 'Your work',
+            value: 'Manage portfolio',
+            onTap: () => openPage(context, const AlbumPage()),
+          ),
         const SizedBox(height: Space.xl),
         ApplicationSummary(_model),
         if (!approved) ...[

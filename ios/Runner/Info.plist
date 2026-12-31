@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSLocationWhenInUseUsageDescription</key>
+	<key>NSPhotoLibraryUsageDescription</key>
+    <string>Select your own work to submit for portfolio review.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
 	<string>Suggest a nearby Hyderabad area for your session. Only the area you choose is sent to search.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
@@ -25,7 +27,11 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
-	<array>
+    <array>
+        <dict>
+            <key>CFBundleURLSchemes</key>
+            <array><string>mithravo</string></array>
+        </dict>
 		<dict>
 			<key>CFBundleURLName</key>
 			<string>Firebase Auth emulator</string>

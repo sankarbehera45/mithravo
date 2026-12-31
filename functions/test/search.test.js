@@ -13,7 +13,10 @@ const db = getFirestore(app);
 const input = { category, area, radiusKm: 5, budgetPaise: 200000 };
 const now = Date.parse('2027-01-01T10:30:00Z');
 const find = async (overrides = {}) => (await search(db, { ...input, ...overrides }, now)).items;
-beforeEach(() => populate(db, now));
+beforeEach(async () => {
+  await db.recursiveDelete(db.collection(offerPath.slice(0,-1)));
+  await populate(db, now);
+});
 after(() => deleteApp(app));
 
 test('R03 includes both boundaries and excludes over-budget and travel failures', async () => {
@@ -105,4 +108,14 @@ test('details fail closed for withdrawn, unapproved and unreachable packages', a
   for (const bad of [{ id: '../providers/anu' }, { id: '' }, { area: 'A' }, { radiusKm: 5 }]) {
     await assert.rejects(open(bad), InvalidSearch);
   }
+});
+
+test('advanced filters use checked data and distinguish unrated photographers',async()=>{
+  assert.deepEqual((await find({language:'telugu',experience:3,period:'Afternoon'})).map(i=>i.name),['Anu']);
+  assert.deepEqual(await find({period:'Morning'}),[]);
+  assert.deepEqual(await find({rating:4}),[]);
+  await db.doc('providers/anu').update({count:2,stars:9});
+  assert.deepEqual((await find({rating:4})).map(i=>i.name),['Anu']);
+  assert.deepEqual(await find({rating:5}),[]);
+  await assert.rejects(find({rating:6}),InvalidSearch);
 });

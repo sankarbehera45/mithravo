@@ -17,12 +17,17 @@ const calendarDay = instant => new Date(instant + ist).toISOString().slice(0, 10
 class InvalidSearch extends Error {}
 
 function validate(input) {
-  const allowed = ['category', 'area', 'radiusKm', 'budgetPaise', 'date', 'style', 'after'];
+  const allowed = ['category', 'area', 'radiusKm', 'budgetPaise', 'date', 'style', 'after','period','language','experience','rating','portfolio'];
   if (!input || typeof input !== 'object' ||
       Object.keys(input).some(key => !allowed.includes(key)) ||
       !slug(input.category) || !slug(input.area) ||
       !positive(input.radiusKm) || input.radiusKm > maxRadiusKm ||
       ('budgetPaise' in input && !positive(input.budgetPaise)) ||
+      ('period' in input && !['Morning','Afternoon'].includes(input.period)) ||
+      ('language' in input && (!text(input.language) || input.language.length>40)) ||
+      ('experience' in input && (!positive(input.experience) || input.experience>60)) ||
+      ('rating' in input && (!positive(input.rating) || input.rating>5)) ||
+      ('portfolio' in input && input.portfolio!==true) ||
       ('style' in input && !slug(input.style))) throw new InvalidSearch();
   if ('date' in input) {
     const d = input.date;
@@ -117,7 +122,11 @@ async function search(db, input, now = Date.now()) {
   const items = matches.filter(m => approved.has(m.providerId))
     .flatMap(m => {
       const p = approved.get(m.providerId);
-      const nextStart = openings(m.offer, now, input.date).find(t => available(p, m.offer, t));
+      if (input.language && !p.languages?.some(l=>l.toLowerCase()===input.language.toLowerCase())) return [];
+      if ((p.experienceYears??0)<(input.experience??0) || (input.portfolio && !p.portfolio?.length)) return [];
+      if (input.rating && (!p.count || p.stars/p.count<input.rating)) return [];
+      const nextStart = openings(m.offer, now, input.date).find(t => available(p, m.offer, t) &&
+        (!input.period || ((t+ist)%day<day/2?'Morning':'Afternoon')===input.period));
       return nextStart ? [{ ...m.terms, nextStart, id: m.id, name: p.displayName }] : [];
     });
   const last = docs[pageSize - 1];
@@ -144,8 +153,13 @@ async function details(db, input, now = Date.now()) {
   if (!approvedFor(profile, input.category)) return null;
   const free = openings(offer, now).filter(t => available(profile, offer, t));
   if (!free.length) return null;
+  const reviews = profile.count ? (await db.collection('reviews').where('provider','==',offer.providerId).get())
+    .docs.filter(d=>d.get('visible')===true).sort((a,b)=>b.get('at')-a.get('at'))
+    .slice(0,10).map(d=>({rating:d.get('rating'),body:d.get('body')})) : [];
   return {
     ...terms, nextStart: free[0],
+    ...(profile.portfolio?.length?{portfolio:profile.portfolio}:{}),
+    ...(reviews.length ? {reviews,rating:profile.stars/profile.count,count:profile.count}:{}),
     id: input.id,
     name: profile.displayName,
     about: text(profile.about) ? profile.about : null,

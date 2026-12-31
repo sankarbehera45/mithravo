@@ -13,6 +13,8 @@ import 'quick_filters.dart';
 import 'results.dart';
 import 'session_calendar.dart';
 import 'skyline.dart';
+import '../../../marketplace/presentation/profile.dart';
+import '../../../marketplace/presentation/services.dart';
 
 class Discovery extends StatefulWidget {
   const Discovery({
@@ -33,6 +35,7 @@ class _DiscoveryState extends State<Discovery> {
   Locality _area = Locality.gachibowli;
   int _radius = 5;
   int? _budget;
+  Map<String, Object> _preferences = const {};
   DateTime? _date;
   String? _style;
 
@@ -62,12 +65,13 @@ class _DiscoveryState extends State<Discovery> {
     final limits = await editor<SearchLimits>(
       context,
       'Distance and budget',
-      SearchFilters(_radius, _budget),
+      SearchFilters(_radius, _budget, _preferences),
     );
     if (!mounted || limits == null) return;
     setState(() {
       _radius = limits.radiusKm;
       _budget = limits.budgetPaise;
+      _preferences = limits.preferences;
     });
   }
 
@@ -75,6 +79,7 @@ class _DiscoveryState extends State<Discovery> {
     _radius = 5;
     _date = null;
     _budget = null;
+    _preferences = const {};
     _style = null;
   });
 
@@ -83,6 +88,7 @@ class _DiscoveryState extends State<Discovery> {
     radiusKm: _radius,
     date: date,
     budgetPaise: _budget,
+    preferences: _preferences,
     style: _style,
   );
   Future<void> _submit() async {
@@ -189,7 +195,9 @@ class _DiscoveryState extends State<Discovery> {
                       ),
                       const Divider(),
                       FormRow(
-                        label: 'Distance and budget',
+                        label: _preferences.isEmpty
+                            ? 'Distance and budget'
+                            : 'Distance, budget + ${_preferences.length} filters',
                         value:
                             '$_radius km · ${_budget == null ? 'No limit' : 'Up to ${price(_budget!)}'}',
                         icon: Icons.tune,
@@ -209,6 +217,7 @@ class _DiscoveryState extends State<Discovery> {
                             if (_date != null ||
                                 _budget != null ||
                                 _radius != 5 ||
+                                _preferences.isNotEmpty ||
                                 _style != null)
                               TextButton(
                                 onPressed: _reset,
@@ -295,6 +304,15 @@ class _Masthead extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (Services.maybe(context) != null)
+                              IconButton(
+                                tooltip: 'Open profile link',
+                                icon: const Icon(
+                                  Icons.link,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () => enterProfile(context),
+                              ),
                             IconButton(
                               tooltip: 'How it works',
                               color: Colors.white,
@@ -307,7 +325,7 @@ class _Masthead extends StatelessWidget {
                                   'Look for daytime portraits in public places for adults. '
                                   'Sessions need at least 24 hours’ notice. Times are in India.\n\n'
                                   'Prices include travel. A request only becomes a booking when '
-                                  'the photographer accepts. Booking isn’t open in this build.',
+                                  'the photographer accepts.',
                                 ),
                               ),
                               icon: const Icon(Icons.help_outline),

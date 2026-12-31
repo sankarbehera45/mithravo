@@ -131,3 +131,24 @@ test('review is role restricted, creates a real listing and supports time off, c
   await ops({action:'restore',target:owner.uid,reason:'Cleared'});
   assert.equal((await db.collection('audit').get()).size,4);
 });
+
+test('portfolio photos require consent and review, are stripped of metadata and removable',async()=>{
+  assert.match(process.env.FIREBASE_STORAGE_EMULATOR_HOST ?? process.env.STORAGE_EMULATOR_HOST,/127\.0\.0\.1/);
+  const {upload,image,moderate}=require('../portfolio');
+  const sharp=require('sharp');
+  const photo=(await sharp({create:{width:25,height:25,channels:3,background:'#ffffff'}}).withMetadata().jpeg().toBuffer()).toString('base64');
+  const who=person('anu');
+  await db.doc('applications/anu').set({state:'approved'});
+  await db.doc('operators/reviewer').set({active:true});
+  await assert.rejects(upload(db,who,{photo}));
+  const saved=await upload(db,who,{photo,rights:true});
+  const input={...saved,owner:'anu',area,category,offerId:'anu',action:'publishPhoto',reason:'Checked'};
+  await assert.rejects(image(db,null,input));
+  await assert.rejects(image(db,person('stranger'),input));
+  await assert.rejects(moderate(db,who,input));
+  await moderate(db,person('reviewer'),input);
+  const result=await image(db,null,input);
+  assert.equal((await sharp(Buffer.from(result.photo,'base64')).metadata()).exif,undefined);
+  await moderate(db,who,{...input,action:'removePhoto'});
+  await assert.rejects(image(db,null,input));
+});

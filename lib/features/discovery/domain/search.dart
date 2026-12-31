@@ -36,6 +36,7 @@ class Criteria {
     this.budgetPaise,
     this.date,
     this.style,
+    this.preferences = const {},
   });
 
   final Locality area;
@@ -45,8 +46,10 @@ class Criteria {
   // A calendar day in India, independent of the visitor's device time zone.
   final DateTime? date;
   final String? style;
+  final Map<String, Object> preferences;
 
   Map<String, Object> encode() => {
+    ...preferences,
     'category': service.id,
     'area': area.name,
     'radiusKm': radiusKm,
@@ -88,6 +91,10 @@ class OfferDetails {
     required this.offer,
     required this.openings,
     this.about,
+    this.portfolio = const [],
+    this.reviews = const [],
+    this.rating,
+    this.count = 0,
     this.languages = const [],
     this.experienceYears,
   });
@@ -95,6 +102,10 @@ class OfferDetails {
   final Offer offer;
   final List<DateTime> openings;
   final String? about;
+  final List<String> portfolio;
+  final List<({int stars, String body})> reviews;
+  final double? rating;
+  final int count;
   final List<String> languages;
   final int? experienceYears;
 }

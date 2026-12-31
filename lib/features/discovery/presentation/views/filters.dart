@@ -4,17 +4,46 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
 
-typedef SearchLimits = ({int radiusKm, int? budgetPaise});
+typedef SearchLimits = ({
+  int radiusKm,
+  int? budgetPaise,
+  Map<String, Object> preferences,
+});
 
 class SearchFilters extends StatefulWidget {
-  const SearchFilters(this.radiusKm, this.paise, {super.key});
+  const SearchFilters(this.radiusKm, this.paise, this.preferences, {super.key});
   final int radiusKm;
   final int? paise;
+  final Map<String, Object> preferences;
   @override
   State<SearchFilters> createState() => _SearchFiltersState();
 }
 
 class _SearchFiltersState extends State<SearchFilters> {
+  late final preferences = {...widget.preferences};
+  Widget filter(String key, String title, List<Object> values) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title),
+      Wrap(
+        spacing: Space.sm,
+        children: [
+          for (final value in values)
+            FilterChip(
+              label: Text(value is int ? '$value+' : '$value'),
+              selected: preferences[key] == value,
+              onSelected: (selected) => setState(() {
+                if (selected) {
+                  preferences[key] = value;
+                } else {
+                  preferences.remove(key);
+                }
+              }),
+            ),
+        ],
+      ),
+    ],
+  );
   late int km = widget.radiusKm;
   late final _controller = TextEditingController(
     text: widget.paise == null ? '' : (widget.paise! ~/ 100).toString(),
@@ -34,6 +63,7 @@ class _SearchFiltersState extends State<SearchFilters> {
     } else {
       Navigator.pop(context, (
         radiusKm: km,
+        preferences: preferences,
         budgetPaise: rupees == null ? null : rupees * 100,
       ));
     }
@@ -102,6 +132,44 @@ class _SearchFiltersState extends State<SearchFilters> {
         onSubmitted: (_) => _apply(),
       ),
       const SizedBox(height: Space.lg),
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: const Text('More filters'),
+        initiallyExpanded: preferences.isNotEmpty,
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          filter('period', 'Time in India', ['Morning', 'Afternoon']),
+          filter('experience', 'Years of experience', [1, 3, 5, 10]),
+          filter('rating', 'Verified rating', [3, 4, 5]),
+          TextFormField(
+            initialValue: preferences['language'] as String?,
+            maxLength: 40,
+            decoration: const InputDecoration(labelText: 'Language'),
+            onChanged: (v) {
+              if (v.trim().isEmpty) {
+                preferences.remove('language');
+              } else {
+                preferences['language'] = v.trim();
+              }
+            },
+          ),
+          CheckboxListTile(
+            title: const Text('With portfolio photos'),
+            value: preferences['portfolio'] == true,
+            onChanged: (value) => setState(() {
+              if (value == true) {
+                preferences['portfolio'] = true;
+              } else {
+                preferences.remove('portfolio');
+              }
+            }),
+          ),
+          const Text(
+            'Only identity-checked and approved photographers appear.',
+          ),
+        ],
+      ),
+      const SizedBox(height: Space.md),
       PrimaryAction('Apply filters', onPressed: _apply),
     ],
   );

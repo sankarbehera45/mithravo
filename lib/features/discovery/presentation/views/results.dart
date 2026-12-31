@@ -8,6 +8,7 @@ import '../../../../core/widgets/motion.dart';
 import '../../domain/search.dart';
 import '../view_models/results_view_model.dart';
 import 'details.dart';
+import 'comparison.dart';
 import 'portrait.dart';
 
 enum SearchExit { reset }
@@ -110,7 +111,40 @@ class _ResultsState extends State<Results> {
   Widget build(BuildContext context) {
     final filters = widget.criteria;
     return Scaffold(
-      appBar: AppBar(title: const Text('Portrait sessions')),
+      appBar: AppBar(
+        title: const Text('Portrait sessions'),
+        actions: [
+          ListenableBuilder(
+            listenable: _model,
+            builder: (context, _) {
+              final items = _model.items;
+              if (items.isEmpty) return const SizedBox.shrink();
+              return PopupMenuButton<String>(
+                tooltip: 'View options',
+                onSelected: (mode) async {
+                  final offer = await Navigator.push<Offer>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => mode == 'map'
+                          ? AreaMap(filters, items)
+                          : ComparePage(items),
+                    ),
+                  );
+                  if (mounted && offer != null) await _open(offer);
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'map', child: Text('Area map')),
+                  if (items.length > 1)
+                    const PopupMenuItem(
+                      value: 'compare',
+                      child: Text('Compare sessions'),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -198,6 +232,13 @@ class _SearchSummary extends StatelessWidget {
         Text(
           [
             'Within ${filters.radiusKm} km',
+            if (filters.preferences['period'] case final period?) '$period',
+            if (filters.preferences['language'] case final language?)
+              '$language',
+            if (filters.preferences['experience'] case final years?)
+              '$years+ years',
+            if (filters.preferences['rating'] case final rating?)
+              '$rating+ stars',
             if (filters.date case final date?)
               DateFormat('d MMM y', 'en_US').format(date)
             else

@@ -53,6 +53,13 @@ class FirebaseSearch implements OfferSearch {
     (data) => OfferDetails(
       offer: _offer(data),
       about: data['about'] as String?,
+      portfolio: (data['portfolio'] as List? ?? []).cast<String>(),
+      reviews: [
+        for (final r in data['reviews'] as List? ?? [])
+          (stars: r['rating'] as int, body: r['body'] as String),
+      ],
+      rating: (data['rating'] as num?)?.toDouble(),
+      count: data['count'] as int? ?? 0,
       experienceYears: data['experienceYears'] as int?,
       languages: [for (final name in data['languages'] as List) name as String],
       openings: [

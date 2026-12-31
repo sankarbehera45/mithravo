@@ -32,6 +32,13 @@ async function market(db, who, input, now = Date.now()) {
   check(input && typeof input.action === 'string','input');
   const { uid } = who;
   const { action } = input;
+  if(action==='upload')return require('./portfolio').upload(db,who,input);
+  if(action==='removePhoto')return require('./portfolio').moderate(db,who,input);
+  if(action==='preview')return require('./portfolio').image(db,who,input);
+  if(action==='album'){
+    const [album,app]=await db.getAll(db.doc('portfolios/'+uid),db.doc('applications/'+uid));
+    return {owner:uid,photos:album.get('photos')??[],canUpload:['approved','submitted'].includes(app.get('state'))};
+  }
   if (action === 'dashboard') return dashboard(db,who,now);
   if (action === 'thread') {
     const doc = await db.doc('bookings/'+id(input.booking)).get();
