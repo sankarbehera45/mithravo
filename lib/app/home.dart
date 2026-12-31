@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/widgets/motion.dart';
+
 /// The two places a person can always return to.
 class Home extends StatefulWidget {
   const Home({super.key, required this.explore, required this.account});
@@ -22,7 +24,17 @@ class _HomeState extends State<Home> {
     child: Scaffold(
       body: IndexedStack(
         index: _index,
-        children: [widget.explore, widget.account],
+        children: [
+          for (final (i, page) in [widget.explore, widget.account].indexed)
+            AnimatedSlide(
+              duration: motion(context),
+              curve: Curves.easeOutCubic,
+              offset: _index == i
+                  ? Offset.zero
+                  : Offset(i == 0 ? -.05 : .05, 0),
+              child: TickerMode(enabled: _index == i, child: page),
+            ),
+        ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(

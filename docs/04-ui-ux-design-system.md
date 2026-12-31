@@ -23,6 +23,12 @@ Keep the guest flow linear. Explore and Account are bottom tabs. Add Bookings wh
 
 Offer taps before typing: use chips for common amounts and keep unusual saved values available. Selected chips are solid teal and never change width. Multi-step forms show progress, keep the main action above the keyboard and offer Save and exit. An action that cannot finish yet explains why instead of being disabled. Fade content for about 220 ms with `Smooth`, use `Pulse` placeholders while loading, and remove both under reduced motion.
 
+## Explore interactions
+
+Offer the next five Indian calendar dates as shortcuts. Tap a selected date again to clear it or use the full calendar. These shortcuts filter by day and do not promise availability. Reset keeps the destination. Keep search above the tabs on regular phones and inside the scroll view for short displays or enlarged type.
+
+The skyline rises once over 850 ms. Switching tabs and selecting a style use 220 ms transitions. Narrow screens use wrapping style chips. Reduced motion skips these transitions. Review the [default](screens/discovery.png) and [selected](screens/discovery-selected.png) states together.
+
 ## Layout review
 
 The first screen identifies the service and city, then location, date, radius, total budget, style and one action. Location selection explains manual and optional device entry. Photographers appear with initials until approved photos exist. Results show the chosen area, all-in price, approximate distance and terms. No fake inventory, ratings or badges. Later profile pages lead with consented work and a named provider, then exclusions, edits and delivery time above the request action.

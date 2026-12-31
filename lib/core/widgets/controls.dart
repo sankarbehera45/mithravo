@@ -51,7 +51,7 @@ class FormRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.md),
+          padding: const EdgeInsets.symmetric(vertical: Space.sm),
           child: Row(
             children: [
               Icon(icon, color: Brand.teal),

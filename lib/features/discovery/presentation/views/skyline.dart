@@ -4,7 +4,8 @@ import '../../../../core/theme/brand.dart';
 
 /// Original illustration of the cable bridge across Durgam Cheruvu.
 class LakeBridge extends CustomPainter {
-  const LakeBridge();
+  const LakeBridge(this.progress);
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -28,7 +29,15 @@ class LakeBridge extends CustomPainter {
     const near = Color(0xff245652);
     const light = Color(0xff87b6a8);
     const stone = Color(0xffd3e4cd);
-    canvas.drawCircle(const Offset(327, 45), 36, paint..color = Brand.gold);
+    // Keep the sun circular even when the skyline fills a wider screen.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(327, 45 + 37 * (1 - progress)),
+        width: 72 * (size.height / 128) / (size.width / 400),
+        height: 72,
+      ),
+      paint..color = Brand.gold,
+    );
     for (final block in const <(double, double, double)>[
       (0, 74, 38),
       (42, 81, 32),
@@ -108,13 +117,21 @@ class LakeBridge extends CustomPainter {
       line(x, y, x + 6 + (i % 4) * 6, y, 1.3, mist);
     }
     for (var i = 0; i < 5; i++) {
-      final x = 302.0 + i * 13 % 21;
-      line(x, 98.0 + i * 6, x + 36 - i * 6, 98.0 + i * 6, 1.4, Brand.gold);
+      final x = 302.0 + i * 13 % 21 + (1 - progress) * 12;
+      line(
+        x,
+        98.0 + i * 6,
+        x + (36 - i * 6) * progress,
+        98.0 + i * 6,
+        1.4,
+        Brand.gold,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(LakeBridge oldDelegate) => false;
+  bool shouldRepaint(LakeBridge oldDelegate) =>
+      progress != oldDelegate.progress;
 }
 
 class Monogram extends CustomPainter {

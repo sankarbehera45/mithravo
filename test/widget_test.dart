@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mithravo/app/mithravo.dart';
 import 'package:mithravo/features/discovery/domain/search.dart';
 import 'package:mithravo/features/location/domain/locality.dart';
+import 'package:mithravo/features/discovery/presentation/views/quick_filters.dart';
+import 'package:mithravo/features/discovery/presentation/views/skyline.dart';
 
 class _Denied implements AreaLocator {
   @override
@@ -60,6 +63,47 @@ Future<void> tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('quick day and style apply to search and can be reset', (
+    tester,
+  ) async {
+    final search = _Search();
+    await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
+    await tester.pumpAndSettle();
+    final today = tester.widget<QuickDates>(find.byType(QuickDates)).today;
+    final next = DateTime(today.year, today.month, today.day + 1);
+    await tap(tester, DateFormat('d MMM', 'en_US').format(next));
+    await tap(tester, 'Couple');
+    await tap(tester, 'Find photographers');
+    expect(search.requests.single.date, next);
+    expect(search.requests.single.style, 'couple');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap(tester, 'Reset filters');
+    expect(find.text('Any date'), findsOneWidget);
+    expect(
+      tester.widget<StylePicker>(find.byType(StylePicker)).selected,
+      isNull,
+    );
+  });
+
+  testWidgets('reduced motion starts with the skyline settled', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(Mithravo(search: _Search(), locator: _Denied()));
+    final bridge = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p) => p.painter)
+        .whereType<LakeBridge>()
+        .single;
+    expect(bridge.progress, 1);
+    await tap(tester, 'Solo');
+    expect(
+      tester.widget<StylePicker>(find.byType(StylePicker)).selected,
+      'solo',
+    );
+  });
+
   testWidgets('choosing an Indian calendar day can be undone', (tester) async {
     await tester.pumpWidget(Mithravo(search: _Search(), locator: _Denied()));
     await tap(tester, 'Any date');

@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../../location/domain/locality.dart';
 import '../../../location/presentation/location_editor.dart';
 import '../../domain/search.dart';
 import 'filters.dart';
+import 'quick_filters.dart';
 import 'results.dart';
 import 'skyline.dart';
 
@@ -72,6 +74,13 @@ class _DiscoveryState extends State<Discovery> {
     }
   }
 
+  void _reset() => setState(() {
+    _radius = 5;
+    _date = null;
+    _budget = null;
+    _style = null;
+  });
+
   Future<void> _submit() async {
     final criteria = Criteria(
       area: _area,
@@ -89,20 +98,49 @@ class _DiscoveryState extends State<Discovery> {
         ),
       ),
     );
-    if (mounted && result == SearchExit.reset) {
-      setState(() {
-        _radius = 5;
-        _date = null;
-        _budget = null;
-        _style = null;
-      });
-    }
+    if (mounted && result == SearchExit.reset) _reset();
   }
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
+    final pin =
+        MediaQuery.sizeOf(context).height >= 560 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 21;
+    final action = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PrimaryAction(
+          'Find photographers',
+          icon: Icons.search,
+          onPressed: _submit,
+        ),
+        const SizedBox(height: Space.sm),
+        const Text(
+          'Travel included. Pay the photographer directly.',
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
     return Scaffold(
+      bottomNavigationBar: pin
+          ? SafeArea(
+              top: false,
+              child: Align(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: Space.column),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.edge,
+                      vertical: Space.sm,
+                    ),
+                    child: action,
+                  ),
+                ),
+              ),
+            )
+          : null,
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -116,13 +154,13 @@ class _DiscoveryState extends State<Discovery> {
                     Space.edge,
                     Space.sm,
                     Space.edge,
-                    Space.xl,
+                    Space.sm,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       FormRow(
-                        label: 'Shoot location',
+                        label: 'Where in Hyderabad?',
                         value: _area.label,
                         icon: Icons.location_on_outlined,
                         onTap: _pickArea,
@@ -132,7 +170,7 @@ class _DiscoveryState extends State<Discovery> {
                         children: [
                           Expanded(
                             child: FormRow(
-                              label: 'Date',
+                              label: 'Session date',
                               icon: Icons.calendar_today_outlined,
                               value: _date == null
                                   ? 'Any date'
@@ -151,6 +189,12 @@ class _DiscoveryState extends State<Discovery> {
                             ),
                         ],
                       ),
+                      QuickDates(
+                        today: indiaTime(DateTime.now()),
+                        selected: _date,
+                        onChanged: (day) => setState(() => _date = day),
+                      ),
+                      const SizedBox(height: Space.md),
                       const Divider(),
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -185,26 +229,32 @@ class _DiscoveryState extends State<Discovery> {
                         },
                       ),
                       const Divider(),
-                      const SizedBox(height: Space.lg),
-                      Text('Portrait style', style: type.titleMedium),
-                      const SizedBox(height: Space.sm),
-                      Choices<String?>(
-                        values: [null, ...photography.styles.keys],
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: Space.target,
+                        ),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runAlignment: WrapAlignment.center,
+                          children: [
+                            Text('Portrait style', style: type.titleMedium),
+                            if (_date != null ||
+                                _budget != null ||
+                                _radius != 5 ||
+                                _style != null)
+                              TextButton(
+                                onPressed: _reset,
+                                child: const Text('Reset filters'),
+                              ),
+                          ],
+                        ),
+                      ),
+                      StylePicker(
                         selected: _style,
-                        label: (key) => photography.styles[key] ?? 'Any',
                         onChanged: (style) => setState(() => _style = style),
                       ),
-                      const SizedBox(height: Space.xl),
-                      PrimaryAction(
-                        'Find photographers',
-                        icon: Icons.search,
-                        onPressed: _submit,
-                      ),
-                      const SizedBox(height: Space.md),
-                      const Text(
-                        'Prices include travel. Pay the photographer directly.',
-                        textAlign: TextAlign.center,
-                      ),
+                      if (!pin) ...[const SizedBox(height: Space.lg), action],
                     ],
                   ),
                 ),
@@ -235,12 +285,28 @@ class _Masthead extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.bottomCenter,
                 children: [
-                  const Positioned(
+                  Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    height: 128,
-                    child: CustomPaint(painter: LakeBridge()),
+                    height: 106,
+                    child: RepaintBoundary(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          begin: MediaQuery.disableAnimationsOf(context)
+                              ? 1.0
+                              : 0.0,
+                          end: 1.0,
+                        ),
+                        duration: motion(
+                          context,
+                          const Duration(milliseconds: 850),
+                        ),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, progress, _) =>
+                            CustomPaint(painter: LakeBridge(progress)),
+                      ),
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Space.edge),
@@ -281,7 +347,7 @@ class _Masthead extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: Space.lg),
+                        const SizedBox(height: Space.sm),
                         Semantics(
                           header: true,
                           child: Text(
@@ -295,8 +361,8 @@ class _Masthead extends StatelessWidget {
                           height:
                               MediaQuery.textScalerOf(context).scale(16) > 18 ||
                                   MediaQuery.sizeOf(context).width < 350
-                              ? 124
-                              : 92,
+                              ? 106
+                              : 76,
                         ),
                       ],
                     ),
