@@ -1,9 +1,7 @@
 'use strict';
 
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
 const { onRequest } = require('firebase-functions/v2/https');
-const { search, InvalidSearch } = require('./search');
 
 initializeApp();
 exports.searchOffers = onRequest({
@@ -12,6 +10,9 @@ exports.searchOffers = onRequest({
   res.set('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (!req.is('application/json') || req.rawBody.length > 2048) return res.status(400).end();
+  // Defer Firestore initialization until a search is actually requested.
+  const { getFirestore } = require('firebase-admin/firestore');
+  const { search, InvalidSearch } = require('./search');
   try {
     res.json(await search(getFirestore(), req.body));
   } catch (error) {
