@@ -18,6 +18,7 @@
 | lib/features/location | Pilot locality data, matching and permission boundary. |
 | lib/features/discovery | Search values, data adapter, form, editors and results. |
 | lib/features/account | Account values, Firebase Auth and Google adapters, sign-in and account page. |
+| lib/features/provider | Photographer application, its server adapter, view model and form steps. |
 | functions | Server validation, private reads and public projection. |
 | test and integration_test | Logic and rendering tests, then device journeys. |
 

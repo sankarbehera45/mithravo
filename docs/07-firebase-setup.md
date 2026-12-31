@@ -20,6 +20,7 @@ Enable Phone and Google in Firebase Authentication. Register the iOS and Android
 | Define | Source |
 | --- | --- |
 | FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_SENDER_ID, FIREBASE_PROJECT_ID | The app's Firebase configuration. |
+| APPLICATION_URL | HTTPS address of providerApplication. Without it photographer sign-up is hidden. |
 | GOOGLE_CLIENT_ID | iOS OAuth client. Leave out on Android. |
 | GOOGLE_SERVER_CLIENT_ID | Web OAuth client. Required on Android. |
 

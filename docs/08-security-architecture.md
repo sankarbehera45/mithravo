@@ -17,6 +17,8 @@ Use [Firestore transactions](https://firebase.google.com/docs/firestore/manage-d
 
 The app shows a linked phone or Google account for convenience only. Every private command must verify the Firebase ID token and its phone claim on the server. The app never decides who may book.
 
+providerApplication follows this rule. It takes the account from a verified, unrevoked token, reads the current user record for phone and email, accepts only known fields and cannot set an approval. Sent applications are locked until their owner takes them back. The consent wording is a working draft that needs legal review. Raise consentVersion in functions/applications.js whenever the wording changes.
+
 ## Privacy and incident checklist
 
 - Ask for one foreground fix only when requested. Offer a suggested locality for confirmation. Do not persist raw coordinates. Show approximate service distance, never travel guarantees.

@@ -17,6 +17,7 @@ Index the offers collection on active ascending then distanceM ascending. Use do
 | Path | Purpose |
 | --- | --- |
 | accounts/{uid}, providers/{uid}/checks/{id} | Dual-mode account, status, consent versions and timestamps. Separate evidence, decision actor, expiry and reason per check. |
+| applications/{uid} | Built. One photographer application per account: state (draft, submitted, later approved), draft answers, consent version with time, submittedAt and updatedAt. Written only by providerApplication. Separate from providers, so nothing here is searchable. |
 | listings/{id}/versions/{version} | Owner, individual or business, named performer, category, approved terms, languages, experience and rights-cleared portfolio references. |
 | calendars/{performer}/days/{day} | Weekly hours expanded with breaks, exceptions, reservations, buffers and revision. Time off wins. Update affected offer starts on every change. |
 | bookings/{id}, requests/{userAndRetryKey} | Participants, listing version, immutable price and deliverables, time, deadline, state, revision and retry key mapping. Separate meeting details. |

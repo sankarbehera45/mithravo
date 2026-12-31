@@ -8,6 +8,8 @@ Choose a destination manually or ask for a one-time foreground suggestion. Selec
 
 Use the person icon to sign in with a phone code or Google. Adding the second method links it to the same account. Browsing never needs an account. Locally no SMS is sent: read the code in the emulator terminal. The local Google button signs in a fictional visitor.
 
+Signed-in people can open **Offer your services** from their account to draft a photographer profile and first package, then send it for review. Sending needs a verified phone and a Google account. Nothing is published, because review and approval are not built yet.
+
 The development emulator contains fictional examples only after an explicit seed. At 5 km and ₹2,000 in Gachibowli, with any date and style, Anu and Kiran should appear. Ravi exceeds his own travel limit and Maya exceeds the budget. Madhapur intentionally has no seeded sessions. No real providers, reviews or verification badges are represented.
 
 ## Local setup
@@ -61,7 +63,7 @@ flutter analyze
 flutter test
 ```
 
-Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `integration_test/account_test.dart` the same way for sign-in. It needs no seed.
+Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `integration_test/account_test.dart` and `integration_test/application_test.dart` the same way for sign-in and photographer sign-up.
 
 To check the same Firebase endpoint without booting a device, run `dart run tool/check_search.dart` with the local inventory seeded.
 
@@ -74,7 +76,7 @@ To check the same Firebase endpoint without booting a device, run `dart run tool
 
 ## Remaining beta work
 
-Sign-in works only against the local emulator so far. No account deletion, server-side account checks, protected profile publishing, portfolios, map and comparison, exact-time and advanced filters, reservation, provider scheduling, private messages, support, growth attribution or administration yet. Published openings are controlled inputs in the local inventory. No calendar conflict or availability guarantee is made. FCM, Analytics and Crashlytics need approved environments and disclosure. Release identifiers, signing, load tests, real-device accessibility, security review and operational staffing are outstanding. See the roadmap for exit criteria.
+Sign-in works only against the local emulator so far. No account deletion, identity evidence, application review, profile publishing, portfolios, map and comparison, exact-time and advanced filters, reservation, provider scheduling, private messages, support, growth attribution or administration yet. Published openings are controlled inputs in the local inventory. No calendar conflict or availability guarantee is made. FCM, Analytics and Crashlytics need approved environments and disclosure. Release identifiers, signing, load tests, real-device accessibility, security review and operational staffing are outstanding. See the roadmap for exit criteria.
 
 ## Review material
 
@@ -88,7 +90,7 @@ Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Star
 
 ## Verification record · 31 December 2026
 
-- Formatting and Flutter analysis passed. All 21 Flutter unit and widget tests and 8 Firebase emulator tests passed.
+- Formatting and Flutter analysis passed. All 31 Flutter unit and widget tests and 13 Firebase emulator tests passed.
 - The standalone Dart client returned Anu and Kiran at the BRD boundaries and no Madhapur offers. An iOS debug simulator build succeeded. One device integration test passed on an iPhone 16 simulator running iOS 18.6 against the seeded local functions, including opening a session and returning to the results.
-- Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. There is no booking workflow yet. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
+- Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. There is no booking workflow yet. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
 - No Android SDK was detected. Android builds, physical device validation and the proposed load target remain unverified. The initial simulator run encountered a local Functions discovery timeout. Starting the emulators first resolved it. See the Firebase guide for the local timeout setting.
