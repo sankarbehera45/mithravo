@@ -1,5 +1,7 @@
 'use strict';
+const { FieldValue } = require('firebase-admin/firestore');
 const { id, check, text, offerRef, status } = require('./bookings');
+const { daylight } = require('./schedule');
 const { supports } = require('./search');
 
 async function operations(db, auth, who, input, now = Date.now()) {
@@ -18,12 +20,16 @@ async function operations(db, auth, who, input, now = Date.now()) {
       const providers = await rows(db.collection('providers'));
       const reviews = await rows(db.collection('reviews').where('visible','==',true));
       const suspended = await rows(db.collection('accounts').where('suspended','==',true));
+      const names = new Map([...applications.map(d=>[d.id,d.get('draft.performerName')]),
+        ...providers.map(d=>[d.id,d.get('displayName')])]);
       return {
-        photos:albums.flatMap(d=>d.get('photos').map(p=>({...p,owner:d.id}))),
+        photos:albums.flatMap(d=>d.get('photos').map(p=>({...p,owner:d.id,
+          name:names.get(d.id) ?? null}))),
         active:category.get('active') === true,
-        applications:applications.map(d=>({id:d.id, ...d.get('draft'),version:d.get('submittedAt').toMillis()})),
+        applications:applications.map(d=>({id:d.id, ...d.get('draft'),version:d.get('submittedAt').toMillis(),
+          live:providers.some(p=>p.id===d.id && p.get('active'))})),
         cases:cases.map(d=>({id:d.id,...d.data()})),
-        bookings:bookings.map(d=>({id:d.id,name:d.get('terms.name'),state:status(d.data(),now),
+        bookings:bookings.map(d=>({id:d.id,name:d.get('terms.name'),state:status(d.data(),now),source:d.get('source'),
           customer:d.get('customer'), provider:d.get('provider'), start:d.get('start'),
           followUp:d.get('state') === 'delivered' && d.get('followUp') <= now})),
         providers:providers.map(d=>({id:d.id,name:d.get('displayName'),active:d.get('active')})),
@@ -57,15 +63,20 @@ async function operations(db, auth, who, input, now = Date.now()) {
         const listing = { category:'photography',area:d.area,
           offerId:existing.get('listing.offerId') ?? db.collection('providers').doc().id };
         const album=await tx.get(db.doc('portfolios/'+target));
+        // Approving changed terms must keep the opening times that still fit.
+        const previous = existing.get('listing');
+        const old = previous ? await tx.get(offerRef(db,previous)) : null;
+        const starts = (old?.get('starts') ?? []).filter(t => t > now && daylight(t,d.durationMinutes));
+        if (old?.exists && previous.area !== d.area) tx.update(old.ref,{active:false,starts:[]});
         const portfolio=(album.get('photos')??[]).filter(p=>p.state==='published').map(p=>p.photo);
         tx.set(existing.ref,{ portfolio, displayName:d.performerName, active:true, identityChecked:true,
           emailVerified:true, approvedCategories:['photography'], about:d.about, languages:d.languages,
           experienceYears:d.experienceYears, listing, bufferMinutes:30 },{merge:true});
-        tx.set(offerRef(db,listing),{ providerId:target, active:true, starts:[], distanceM:input.distanceM,
+        tx.set(offerRef(db,listing),{ providerId:target, active:true, starts, distanceM:input.distanceM,
           travelLimitM:d.travelLimitKm*1000, style:d.style, totalPaise:d.totalPaise,
           inclusions:d.inclusions, exclusions:d.exclusions, deliveryDays:d.deliveryDays,
           durationMinutes:d.durationMinutes });
-        tx.update(app.ref,{state:'approved'});
+        tx.update(app.ref,{state:'approved',feedback:FieldValue.delete()});
       }
     } else if (action === 'suspend' || action === 'restore') {
       const profile = await tx.get(db.doc('providers/'+target));

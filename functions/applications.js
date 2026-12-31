@@ -91,13 +91,14 @@ const view = (person, record) => ({
   draft: record?.draft ?? {},
   phoneVerified: person.phone,
   emailVerified: person.email,
+  ...(record?.feedback ? { feedback: record.feedback } : {}),
 });
 
 /// Runs one command for the signed-in person. Nobody can name another account,
 /// and nothing here can approve or publish a photographer.
 async function application(db, person, input) {
   const { action, draft, agreed } = input ?? {};
-  const allowed = { get: [], save: ['draft'], submit: ['draft', 'agreed'], withdraw: [] };
+  const allowed = { get: [], save: ['draft'], submit: ['draft', 'agreed'], withdraw: [], revise: [] };
   if (!Object.hasOwn(allowed, action ?? '') ||
       Object.keys(input).some(key => key !== 'action' && !allowed[action].includes(key))) {
     throw new Refused(400, 'input');
@@ -105,7 +106,7 @@ async function application(db, person, input) {
   const ref = db.collection('applications').doc(person.uid);
   if (action === 'get') return view(person, (await ref.get()).data());
 
-  const next = action === 'withdraw' ? null : clean(draft);
+  const next = ['withdraw', 'revise'].includes(action) ? null : clean(draft);
   if (action === 'submit') {
     if (!person.phone || !person.email) throw new Refused(403, 'requirements');
     const gaps = missing(next);
@@ -129,10 +130,20 @@ async function application(db, person, input) {
       });
       return view(person, { state: 'draft', draft: current.data().draft });
     }
+    if (action === 'revise') {
+      if (state === 'draft') return view(person, current.data());
+      if (state !== 'approved') throw new Refused(409, 'conflict');
+      // The live listing keeps its approved terms until staff approve new ones.
+      transaction.update(ref, { state: 'draft', updatedAt: FieldValue.serverTimestamp() });
+      return view(person, { state: 'draft', draft: current.data().draft });
+    }
     if (!editable) throw new Refused(409, 'conflict');
     const record = {
       category, state: 'draft', draft: next, updatedAt: FieldValue.serverTimestamp(),
     };
+    // Keep the reviewer's note in view until the person sends again.
+    const feedback = current.data()?.feedback;
+    if (feedback && action === 'save') record.feedback = feedback;
     if (action === 'submit') {
       const open = config.data();
       if (!supports(open, next.area)) throw new Refused(400, 'input', ['area']);

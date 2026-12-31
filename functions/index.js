@@ -55,8 +55,11 @@ const authenticated = (respond,limit=16384) => onRequest({
 
 exports.providerApplication = authenticated((db, person, input) =>
   require('./applications').application(db, person, input));
-exports.marketplace = authenticated((db, person, input) =>
-  require('./market').market(db, person, input),3100000);
+// Large enough for one portfolio photo.
+exports.marketplace = authenticated((db, person, input, auth) =>
+  input?.action === 'deleteAccount'
+    ? require('./privacy').erase(db, auth, person)
+    : require('./market').market(db, person, input), 3100000);
 exports.operations = authenticated((db, person, input, auth) =>
   require('./operations').operations(db, auth, person, input));
 

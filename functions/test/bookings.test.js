@@ -152,3 +152,74 @@ test('portfolio photos require consent and review, are stripped of metadata and 
   await moderate(db,who,{...input,action:'removePhoto'});
   await assert.rejects(image(db,null,input));
 });
+
+const ready = {kind:'individual',performerName:'Lal',about:'Daytime portraiture',languages:['English'],
+  experienceYears:1,area,travelLimitKm:5,style:'solo',totalPaise:100000,durationMinutes:30,
+  deliveryDays:2,inclusions:'6 edits',exclusions:'Printing'};
+
+async function approved(uid, phoneNumber) {
+  const auth = getAuth(app);
+  for (const name of ['applications','providers','portfolios']) await db.doc(name+'/'+uid).delete();
+  await auth.deleteUser(uid).catch(()=>{});
+  await auth.createUser({uid,email:uid+'@example.test',emailVerified:true,phoneNumber});
+  await db.doc('operators/reviewer').set({active:true});
+  const ops = input => operations(db,auth,person('reviewer'),input,now);
+  const publish = async draft => {
+    await application(db,person(uid),{action:'submit',draft,agreed:['adult','rights','checks']});
+    const {applications} = await ops({action:'queue'});
+    await ops({action:'approve',target:uid,version:applications.find(a=>a.id===uid).version,
+      reason:'Checked',distanceM:500,identity:true,skills:true});
+  };
+  await publish(ready);
+  return { auth, ops, publish };
+}
+const board = uid => market(db,person(uid),{action:'dashboard'},now);
+
+test('approved terms change only after another review, which keeps open times', async () => {
+  const { ops, publish } = await approved('lal','+919811112244');
+  await market(db,person('lal'),{action:'schedule',start:args.start},now);
+  const {offerId} = (await board('lal')).listing;
+  const live = where => details(db,{category,area:where,id:offerId},now);
+  await assert.rejects(application(db,person('lal'),{action:'save',draft:ready}));
+  await application(db,person('lal'),{action:'revise'});
+  const dearer = {...ready,totalPaise:150000};
+  await application(db,person('lal'),{action:'submit',draft:dearer,agreed:['adult','rights','checks']});
+  assert.equal((await live(area)).totalPaise,100000);
+  const [sent] = (await ops({action:'queue'})).applications.filter(a=>a.id==='lal');
+  await ops({action:'return',target:'lal',version:sent.version,reason:'Explain the new price'});
+  assert.equal((await application(db,person('lal'),{action:'get'})).feedback,'Explain the new price');
+  assert.equal((await application(db,person('lal'),{action:'save',draft:dearer})).feedback,'Explain the new price');
+  await publish(dearer);
+  assert.equal((await live(area)).totalPaise,150000);
+  assert.equal((await live(area)).openings.length,1);
+  await application(db,person('lal'),{action:'revise'});
+  await publish({...dearer,area:'madhapur'});
+  assert.equal(await live(area),null);
+  assert.equal((await live('madhapur')).totalPaise,150000);
+});
+
+const { erase } = require('../privacy');
+test('deleting an account waits for open bookings, then removes the person', async () => {
+  const { auth } = await approved('leaver','+919811112255');
+  await market(db,person('leaver'),{action:'schedule',start:args.start},now);
+  const {listing} = await board('leaver');
+  const terms = await details(db,{category,area,id:listing.offerId},now);
+  const {id} = await ask('customer',{offerId:listing.offerId,terms,retry:'leaver1'});
+  await assert.rejects(erase(db,auth,person('leaver'),now),{code:'activeBookings'});
+  await run(id,'accept','leaver');
+  await run(id,'message','leaver',{body:'My private number',retry:'m1'});
+  await run(id,'message','customer',{body:'Thank you',retry:'m2'});
+  await run(id,'cancel','leaver',{reason:'Moving away'});
+  await erase(db,auth,person('leaver'),now);
+  await assert.rejects(auth.getUser('leaver'));
+  for (const name of ['applications','providers','portfolios']) {
+    assert.equal((await db.doc(name+'/leaver').get()).exists,false);
+  }
+  assert.equal(await details(db,{category,area,id:listing.offerId},now),null);
+  const thread = await market(db,person('customer'),{action:'thread',booking:id},now);
+  assert.deepEqual(new Set(thread.messages.map(m=>m.body)),
+    new Set(['Removed with this person’s account.','Thank you']));
+  await erase(db,auth,person('leaver'),now);
+  await db.doc('operators/reviewer').set({active:true});
+  await assert.rejects(erase(db,auth,person('reviewer'),now),{code:'denied'});
+});
