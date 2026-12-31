@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mithravo/features/provider/presentation/view_models/application_view_model.dart';
+import 'package:mithravo/app/firebase.dart';
 import 'package:mithravo/main.dart' as app;
 
 // Needs the seeded local services. Uses a fresh number, so it can run again.
@@ -55,7 +56,7 @@ void main() {
     await until(find.text('Code sent to $phone'));
     final reply = await http.get(
       Uri.parse(
-        'http://127.0.0.1:9099/emulator/v1/projects/demo-mithravo/verificationCodes',
+        'http://127.0.0.1:$localAuthPort/emulator/v1/projects/demo-mithravo/verificationCodes',
       ),
     );
     final codes = (jsonDecode(reply.body) as Map)['verificationCodes'] as List;

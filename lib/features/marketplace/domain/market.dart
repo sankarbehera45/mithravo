@@ -61,6 +61,8 @@ bool finished(String status) => const {
   'withdrawn',
   'cancelled',
   'rescheduled',
+  'refunded',
+  'unpaid',
 }.contains(status);
 
 /// Says in one sentence what happens next for this person.
@@ -69,8 +71,12 @@ String nextStep(
   required bool customer,
   bool started = false,
 }) => switch (status) {
-  'pending' when customer =>
-    'Your time is confirmed only after the photographer accepts.',
+  'pending' when customer => 'You pay only if the photographer accepts.',
+  'accepted' when customer =>
+    'Good news, they said yes. Pay to confirm your session.',
+  'accepted' => 'Waiting for the customer to pay. You’re booked once they do.',
+  'unpaid' => 'This wasn’t paid in time, so the time was released.',
+  'refunded' => 'This session was refunded in full.',
   'pending' =>
     'Accept to reserve this time, or decline so they can ask someone else.',
   'confirmed' when !started =>
@@ -80,8 +86,8 @@ String nextStep(
   'attended' when customer => 'The photographer is preparing your photos.',
   'attended' => 'Share the finished photos, then mark them delivered.',
   'delivered' when customer =>
-    'Check your photos, then confirm that you received them.',
-  'delivered' => 'Waiting for the customer to confirm receipt.',
+    'Check your photos, then confirm. That releases the payment.',
+  'delivered' => 'You’re paid once the customer confirms the photos.',
   'completed' => 'This session is complete.',
   'expired' => 'There was no answer in time. No session was booked.',
   'declined' => 'The photographer couldn’t take this request.',
@@ -91,9 +97,40 @@ String nextStep(
   _ => '',
 };
 
+/// Where the money is, in words for the person reading.
+String paymentNote(RecordData booking) {
+  final total = price(booking['terms']['totalPaise']);
+  final state = booking['payment']?['state'];
+  if (booking['earning'] case final RecordData earning?) {
+    final payout = price(earning['payout']);
+    return switch (state) {
+      'held' => '$payout is held for you until the customer has the photos.',
+      'released' => '$payout released to you.',
+      'refunded' => 'The customer was refunded, so nothing is due.',
+      'moved' => 'The payment moved to the new time.',
+      _ =>
+        'You receive $payout. The customer pays $total and Mithravo keeps '
+            '${price(earning['fee'])} (${earning['percent']}%).',
+    };
+  }
+  return switch (state) {
+    'held' =>
+      'You paid $total. It’s held until you confirm your photos, and '
+          'refunded in full if the session doesn’t happen.',
+    'released' => 'You paid $total. It was released to the photographer.',
+    'refunded' => '$total refunded in full.',
+    'moved' => 'Your payment moved to the new time.',
+    _ =>
+      '$total in total, travel included. You pay only after the '
+          'photographer accepts.',
+  };
+}
+
 String statusLabel(String status) => switch (status) {
   'pending' => 'Awaiting response',
   'expired' => 'No response',
+  'accepted' => 'Waiting for payment',
+  'unpaid' => 'Not paid in time',
   'attended' => 'Session held',
   'delivered' => 'Awaiting receipt',
   'completed' => 'Completed',

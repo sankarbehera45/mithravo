@@ -121,7 +121,7 @@ class _DiscoveryState extends State<Discovery> {
         ),
         const SizedBox(height: Space.sm),
         const Text(
-          'Travel included. Pay the photographer directly.',
+          'Travel included. You pay only after they accept.',
           textAlign: TextAlign.center,
         ),
       ],

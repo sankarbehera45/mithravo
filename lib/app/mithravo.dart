@@ -23,6 +23,7 @@ class Mithravo extends StatelessWidget {
     this.operations,
     this.local = false,
   });
+
   final OfferSearch search;
   final AreaLocator locator;
 
@@ -46,6 +47,7 @@ class Mithravo extends StatelessWidget {
             account: account!,
             market: market!,
             photos: photos,
+            applications: applications,
             operations: operations,
             search: search,
             local: local,

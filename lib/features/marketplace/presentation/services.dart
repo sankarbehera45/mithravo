@@ -7,11 +7,13 @@ import '../domain/market.dart';
 import '../../account/domain/account.dart';
 import '../../account/presentation/views/phone_form.dart';
 import '../../discovery/domain/search.dart';
+import '../../provider/domain/application.dart';
 
 class Services extends InheritedWidget {
   const Services({
     super.key,
     this.photos,
+    this.applications,
     required this.market,
     required this.operations,
     required this.account,
@@ -21,6 +23,7 @@ class Services extends InheritedWidget {
   });
   final Market market;
   final Market? operations, photos;
+  final ApplicationGateway? applications;
   final AccountGateway account;
   final OfferSearch search;
   final bool local;

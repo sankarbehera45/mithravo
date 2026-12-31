@@ -118,7 +118,7 @@ class PackageStep extends StatelessWidget {
         Answer.totalRupees,
         'Total price',
         prefix: '₹ ',
-        help: 'Include your travel. This is all the customer pays.',
+        help: 'Include your travel. You receive 95%, and Mithravo keeps 5%.',
       ),
       _NumberChoices(model, Answer.durationMinutes, 'Session length', const [
         30,

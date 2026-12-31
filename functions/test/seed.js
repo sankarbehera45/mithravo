@@ -1,13 +1,16 @@
 'use strict';
 
+const assert = require('node:assert/strict');
 const { initializeApp, deleteApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 const { area, category, offerPath, populate } = require('./inventory');
 
 // Fixed to this computer, so it can never reach a real project.
-process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
-process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
+process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099';
+assert.match(process.env.FIRESTORE_EMULATOR_HOST, /^127\.0\.0\.1:/);
+assert.match(process.env.FIREBASE_AUTH_EMULATOR_HOST, /^127\.0\.0\.1:/);
 const app = initializeApp({ projectId: 'demo-mithravo' });
 const db = getFirestore(app);
 

@@ -42,6 +42,9 @@ class OperatorPage extends StatelessWidget {
         ? decision('restore', 'Restore account', uid)
         : decision('suspend', 'Suspend account', uid);
     final bookings = data.rows('bookings');
+    int money(String state, String field) => bookings
+        .where((b) => b['payment']?['state'] == state)
+        .fold(0, (sum, b) => sum + (b['payment'][field] as int));
     return [
       Text(
         '${bookings.length} requests · ${bookings.where((b) => b['state'] == 'completed').length} completed',
@@ -58,6 +61,11 @@ class OperatorPage extends StatelessWidget {
             ])
               '${bookings.where((b) => (b['source'] ?? 'unknown') == source).length} $label',
           ].join(' · '),
+        ),
+      if (bookings.any((b) => b['payment'] != null))
+        Text(
+          '${price(money('held', 'amount'))} held · '
+          '${price(money('released', 'fee'))} commission earned',
         ),
       for (final b in bookings.where((b) => b['followUp']))
         Fact(
@@ -168,6 +176,12 @@ class OperatorPage extends StatelessWidget {
               subtitle: Text(when(b['start'])),
               children: [
                 SelectableText('Booking ${b['id']}\nCustomer ${b['customer']}'),
+                if (b['payment']?['state'] == 'held') ...[
+                  Text('${price(b['payment']['amount'])} held'),
+                  if (b['state'] == 'delivered')
+                    decision('release', 'Release to photographer', b['id']),
+                  decision('refund', 'Refund customer in full', b['id']),
+                ],
                 account(b['customer']),
               ],
             ),

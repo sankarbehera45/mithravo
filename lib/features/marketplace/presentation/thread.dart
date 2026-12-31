@@ -87,6 +87,10 @@ class ThreadPage extends StatelessWidget {
                 const SizedBox(height: Space.sm),
                 Text('Answer due by ${when(b['deadline'])}'),
               ],
+              if (state == 'accepted') ...[
+                const SizedBox(height: Space.sm),
+                Text('Time held until ${when(b['payBy'])}'),
+              ],
               if (b['replacement'] == true) ...[
                 const SizedBox(height: Space.sm),
                 const Text(
@@ -133,19 +137,44 @@ class ThreadPage extends StatelessWidget {
               action(
                 'accept',
                 'Accept request',
-                hint: 'Reserve this time at the price and terms shown?',
+                hint: 'This time is held for the customer while they pay. You’re booked once they have paid.',
                 primary: true,
               ),
             action('decline', 'Decline request'),
           ],
         ],
-        if (state == 'confirmed' && upcoming) ...[
-          if (customer && !blocked)
+        if (state == 'accepted' && customer && !blocked)
+          PrimaryAction(
+            'Pay ${price(t['totalPaise'])}',
+            icon: Icons.lock_outline,
+            onPressed: () async {
+              if (await confirmPayment(context, b) != true ||
+                  !context.mounted) {
+                return;
+              }
+              final done = await model.load('pay', {
+                'booking': id,
+                'amount': t['totalPaise'],
+              });
+              if (!done && context.mounted) {
+                notice(context, model.error ?? 'Please try again.');
+              }
+            },
+          ),
+        if (['accepted', 'confirmed'].contains(state) && upcoming) ...[
+          if (state == 'confirmed' && customer && !blocked)
             OutlinedButton(
               onPressed: () => openProfile(context, b, move: true),
               child: const Text('Reschedule'),
             ),
-          action('cancel', 'Cancel booking', field: 'Reason for cancellation'),
+          action(
+            'cancel',
+            'Cancel booking',
+            field: 'Reason for cancellation',
+            hint: b['payment'] == null
+                ? null
+                : 'The customer is refunded in full.',
+          ),
         ],
         if (state == 'confirmed' && !customer && !upcoming)
           action('attend', 'Mark session held', primary: true),
@@ -156,11 +185,21 @@ class ThreadPage extends StatelessWidget {
             field: 'How can the customer access their private gallery?',
             primary: true,
           ),
+        if (customer &&
+            ['confirmed', 'attended'].contains(state) &&
+            b['payment']?['state'] == 'held' &&
+            b['due'] < now)
+          action(
+            'refund',
+            'Get a full refund',
+            hint: 'The photos weren’t delivered by the agreed day. This ends the booking and returns your full payment.',
+            primary: true,
+          ),
         if (state == 'delivered' && customer)
           action(
             'receive',
             'Confirm receipt',
-            hint: 'Have you received the agreed photos?',
+            hint: 'Have you received the agreed photos? This releases the payment to the photographer and can’t be undone.',
             primary: true,
           ),
         if (state == 'completed' && customer && !b['reviewed'])
@@ -190,7 +229,9 @@ class ThreadPage extends StatelessWidget {
           t['inclusions'],
         ),
         Fact(Icons.remove_circle_outline, 'Not included', t['exclusions']),
-        const Text('Travel included. Pay the photographer directly.'),
+        Fact(Icons.payments_outlined, 'Payment', paymentNote(b)),
+        if (b['payment'] != null && Services.of(context).local)
+          const TestMoney(),
         if (b.rows('messages').isNotEmpty || _canMessage(b)) ...[
           const Section('Messages'),
           if (b.rows('messages').isEmpty)
@@ -222,6 +263,50 @@ class ThreadPage extends StatelessWidget {
         ),
       ];
     },
+  );
+}
+
+/// Shows exactly what is paid and what happens to it, before anything moves.
+Future<bool?> confirmPayment(BuildContext context, RecordData booking) {
+  final terms = booking['terms'] as RecordData;
+  final total = price(terms['totalPaise']);
+  final local = Services.of(context).local;
+  return editor<bool>(
+    context,
+    'Pay $total',
+    Builder(
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Fact(
+            Icons.event_available,
+            '${terms['name']} · ${styleLabel(terms['style'])}',
+            when(booking['start']),
+          ),
+          const Fact(
+            Icons.lock_outline,
+            'Held, not handed over',
+            'The photographer is paid only after you confirm your photos.',
+          ),
+          const Fact(
+            Icons.replay,
+            'Full refund',
+            'If either of you cancels before the session, or the photos '
+                'aren’t delivered by the agreed day.',
+          ),
+          if (local) const TestMoney(),
+          const SizedBox(height: Space.lg),
+          PrimaryAction(
+            local ? 'Make test payment' : 'Pay $total',
+            onPressed: () => Navigator.pop(sheet, true),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(sheet),
+            child: const Text('Not now'),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

@@ -7,22 +7,35 @@ import '../domain/market.dart';
 
 import '../../discovery/domain/search.dart';
 import '../../discovery/presentation/views/session_calendar.dart';
+import '../../provider/presentation/views/application_page.dart';
 import 'live_page.dart';
 import 'services.dart';
 import 'operator_page.dart';
 import 'profile.dart';
 import 'thread.dart';
 
+/// Everything for one side: the sessions a person booked, or their jobs.
 class Dashboard extends StatelessWidget {
-  const Dashboard({super.key});
+  const Dashboard({super.key, this.working = false});
+  final bool working;
   @override
-  Widget build(BuildContext context) => LivePage('Bookings', (
-    context,
-    model,
-    data,
-  ) {
-    final bookings = data.rows('bookings');
-    final saved = data.rows('saved');
+  Widget build(
+    BuildContext context,
+  ) => LivePage(working ? 'Jobs' : 'Bookings', (context, model, data) {
+    final bookings = data
+        .rows('bookings')
+        .where((b) => (b['role'] == 'provider') == working)
+        .toList();
+    final saved = working ? const <RecordData>[] : data.rows('saved');
+    final open = bookings.where((b) => !finished(b['state'])).toList()
+      ..sort((a, b) => (a['start'] as int).compareTo(b['start'] as int));
+    // Whoever must act next sees those first.
+    final waiting = {
+      if (working) ...['pending', 'attended'] else ...['accepted', 'delivered'],
+    };
+    if (working && data['listing'] == null && bookings.isEmpty) {
+      return const [StartEarning()];
+    }
     final type = Theme.of(context).textTheme;
     List<Widget> group(String title, Iterable<RecordData> items) => [
       if (items.isNotEmpty) Section(title),
@@ -35,11 +48,6 @@ class Dashboard extends StatelessWidget {
           },
         ),
     ];
-    Iterable<RecordData> open(String role) =>
-        bookings
-            .where((b) => b['role'] == role && !finished(b['state']))
-            .toList()
-          ..sort((a, b) => (a['start'] as int).compareTo(b['start'] as int));
     return [
       if (data['suspended'] == true)
         const Text(
@@ -47,33 +55,28 @@ class Dashboard extends StatelessWidget {
           'Contact support below to appeal.',
           style: TextStyle(color: Brand.error),
         ),
-      if (data['listing'] != null) ...[
-        FormRow(
-          label: 'For photographers',
-          value: 'Manage availability',
-          icon: Icons.event_available,
-          onTap: () => openPage(context, const SchedulePage()),
-        ),
-        const Divider(),
-      ],
       if (bookings.isEmpty) ...[
         const SizedBox(height: Space.xxl),
         const Icon(Icons.event_note, color: Brand.teal, size: 40),
         const SizedBox(height: Space.md),
         Text(
-          'No bookings yet',
+          working ? 'No jobs yet' : 'No bookings yet',
           style: type.titleLarge,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Space.xs),
-        const Text(
-          'Find a photographer in Explore. Your requests and sessions will '
-          'appear here.',
+        Text(
+          working
+              ? 'Add times you can work in Availability. New requests will appear here.'
+              : 'Find a photographer in Explore. Your requests and sessions will appear here.',
           textAlign: TextAlign.center,
         ),
       ],
-      ...group('Photography jobs', open('provider')),
-      ...group('Your sessions', open('customer')),
+      ...group('Needs you', open.where((b) => waiting.contains(b['state']))),
+      ...group(
+        working ? 'Coming up' : 'Your sessions',
+        open.where((b) => !waiting.contains(b['state'])),
+      ),
       if (saved.isNotEmpty) const Section('Favourites'),
       for (final item in saved)
         ListTile(
@@ -149,12 +152,17 @@ class Dashboard extends StatelessWidget {
 }
 
 class SignedOutBookings extends StatelessWidget {
-  const SignedOutBookings({super.key, required this.onSignIn});
+  const SignedOutBookings({
+    super.key,
+    required this.onSignIn,
+    this.working = false,
+  });
+  final bool working;
   final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Bookings')),
+    appBar: AppBar(title: Text(working ? 'Offer services' : 'Bookings')),
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -166,13 +174,17 @@ class SignedOutBookings extends StatelessWidget {
                 const Icon(Icons.event_note, color: Brand.teal, size: 40),
                 const SizedBox(height: Space.md),
                 Text(
-                  'See your sessions here',
+                  working
+                      ? 'Earn from your photography'
+                      : 'See your sessions here',
                   style: Theme.of(context).textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: Space.sm),
-                const Text(
-                  'Sign in to follow your requests, messages and favourites.',
+                Text(
+                  working
+                      ? 'Sign in to set your price, choose your times and get booked.'
+                      : 'Sign in to follow your requests, messages and favourites.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: Space.xl),
@@ -188,7 +200,16 @@ class SignedOutBookings extends StatelessWidget {
 
 /// One booking: when, with whom, and where it stands.
 class BookingRow extends StatelessWidget {
-  const BookingRow(this.booking, {super.key, required this.onTap});
+  const BookingRow(
+    this.booking, {
+    super.key,
+    this.title,
+    this.status,
+    required this.onTap,
+  });
+
+  /// Replace who and where it stands, for lists about something else.
+  final String? title, status;
   final RecordData booking;
   final VoidCallback onTap;
 
@@ -198,9 +219,11 @@ class BookingRow extends StatelessWidget {
     final state = booking['state'] as String;
     final type = Theme.of(context).textTheme;
     // A photographer already knows their own name, so show the work instead.
-    final title = booking['role'] == 'customer'
-        ? terms['name'] as String
-        : styleLabel(terms['style']);
+    final heading =
+        title ??
+        (booking['role'] == 'customer'
+            ? terms['name'] as String
+            : styleLabel(terms['style']));
     return Semantics(
       button: true,
       child: InkWell(
@@ -218,12 +241,12 @@ class BookingRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: type.titleMedium),
+                    Text(heading, style: type.titleMedium),
                     Text(
                       '${timeOf(booking['start'])} · ${areaLabel(booking['area'])}',
                     ),
                     Text(
-                      statusLabel(state),
+                      status ?? statusLabel(state),
                       style: type.labelLarge?.copyWith(
                         color: statusColour(state),
                       ),
@@ -270,7 +293,7 @@ class DateBlock extends StatelessWidget {
 }
 
 Color statusColour(String status) => switch (status) {
-  'pending' || 'delivered' => Brand.warning,
+  'pending' || 'accepted' || 'delivered' => Brand.warning,
   _ when finished(status) => Brand.muted,
   _ => Brand.success,
 };
@@ -309,7 +332,8 @@ class SchedulePage extends StatelessWidget {
     data,
   ) {
     final listing = data['listing'] as RecordData?;
-    if (listing == null || !listing['active']) {
+    if (listing == null) return const [StartEarning()];
+    if (!listing['active']) {
       return [const Text('Your listing is currently inactive.')];
     }
     return [
@@ -350,4 +374,133 @@ class SchedulePage extends StatelessWidget {
         ),
     ];
   });
+}
+
+/// The first thing a new photographer sees on their side of the app.
+class StartEarning extends StatelessWidget {
+  const StartEarning({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final applications = Services.of(context).applications;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Earn from your photography',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        const SizedBox(height: Space.lg),
+        const Fact(
+          Icons.edit_outlined,
+          'You decide',
+          'Set your own price, area and working times',
+        ),
+        const Fact(
+          Icons.verified_user_outlined,
+          'We check once',
+          'Your profile goes live after a short review',
+        ),
+        const Fact(
+          Icons.payments_outlined,
+          'Paid before you shoot',
+          'The payment is held for you, and released once the customer has '
+              'their photos. Mithravo keeps 5%.',
+        ),
+        const SizedBox(height: Space.sm),
+        if (applications != null)
+          PrimaryAction(
+            'Set up my profile',
+            onPressed: () => openPage(context, ApplicationPage(applications)),
+          ),
+      ],
+    );
+  }
+}
+
+/// What a photographer has earned and what is still held.
+class EarningsPage extends StatelessWidget {
+  const EarningsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => LivePage('Earnings', (
+    context,
+    model,
+    data,
+  ) {
+    final paid = [
+      for (final b in data.rows('bookings'))
+        if (b['role'] == 'provider' &&
+            ['held', 'released'].contains(b['payment']?['state']))
+          b,
+    ];
+    if (data['listing'] == null && paid.isEmpty) return const [StartEarning()];
+    int total(String state) => paid
+        .where((b) => b['payment']['state'] == state)
+        .fold(0, (sum, b) => sum + (b['earning']['payout'] as int));
+    final type = Theme.of(context).textTheme;
+    Widget sum(String label, String state) => Expanded(
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label),
+            Text(price(total(state)), style: type.headlineLarge),
+          ],
+        ),
+      ),
+    );
+    return [
+      Container(
+        padding: const EdgeInsets.all(Space.edge),
+        decoration: const BoxDecoration(
+          color: Brand.wash,
+          borderRadius: BorderRadius.all(Radius.circular(Space.radius)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            sum('Released to you', 'released'),
+            const SizedBox(width: Space.lg),
+            sum('Held for you', 'held'),
+          ],
+        ),
+      ),
+      const SizedBox(height: Space.md),
+      const Text(
+        'Amounts are after the 5% fee. Held money is released when the '
+        'customer confirms their photos.',
+      ),
+      if (Services.of(context).local) const TestMoney(),
+      const Section('Payments'),
+      if (paid.isEmpty) const Text('Your first paid session will appear here.'),
+      for (final b in paid)
+        BookingRow(
+          b,
+          title: price(b['earning']['payout']),
+          status: b['payment']['state'] == 'held' ? 'Held' : 'Released',
+          onTap: () async {
+            await openPage(context, ThreadPage(b['id']));
+            if (context.mounted) await model.refresh();
+          },
+        ),
+    ];
+  });
+}
+
+/// Keeps practice payments from being mistaken for real ones.
+class TestMoney extends StatelessWidget {
+  const TestMoney({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: Space.md),
+    child: Text(
+      'Test mode · No real money moves.',
+      style: TextStyle(color: Brand.warning, fontWeight: FontWeight.w600),
+    ),
+  );
 }

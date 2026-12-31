@@ -59,6 +59,7 @@ class _Account implements AccountGateway {
 class _Market implements Market {
   String state = 'pending', role = 'customer';
   String? failure;
+  RecordData? payment, listing;
   final calls = <(String, RecordData)>[];
   final messages = <RecordData>[];
 
@@ -77,6 +78,10 @@ class _Market implements Market {
     'offerId': 'anu',
     'terms': agreedTerms(_offer),
     'messages': messages,
+    'payBy': _start.millisecondsSinceEpoch,
+    'payment': payment,
+    if (role == 'provider')
+      'earning': {'fee': 9000, 'payout': 171000, 'percent': 5},
   };
 
   @override
@@ -90,6 +95,7 @@ class _Market implements Market {
         return {
           'operator': false,
           'suspended': false,
+          'listing': listing,
           'bookings': [booking],
         };
       case 'thread':
@@ -97,7 +103,10 @@ class _Market implements Market {
       case 'request':
         return {'id': 'b1'};
       case 'accept':
+        state = 'accepted';
+      case 'pay':
         state = 'confirmed';
+        payment = {'state': 'held', 'amount': 180000, 'at': 0};
       case 'message':
         messages.add({'author': role, 'body': fields['body'], 'at': 0});
     }
@@ -162,11 +171,17 @@ void main() {
     (tester) async {
       final market = _Market()..role = 'provider';
       await _open(tester, market);
-      await _tap(tester, 'Bookings');
-      expect(find.text('Photography jobs'), findsOneWidget);
+      await _tap(tester, 'Offer services');
+      expect(find.text('Needs you'), findsOneWidget);
       await _tap(tester, 'Awaiting response');
       await _tap(tester, 'Accept request');
       await tester.tap(find.text('Accept request').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for payment'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.textContaining('You receive ₹1,710'), findsOneWidget);
+      await market.call('pay');
+      await tester.tap(find.byTooltip('Refresh'));
       await tester.pumpAndSettle();
       expect(find.text('Confirmed'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Meet at the gate');
@@ -184,6 +199,57 @@ void main() {
       expect(find.textContaining('Meet at the gate'), findsOneWidget);
     },
   );
+
+  testWidgets('a customer sees the terms before paying and can say not now', (
+    tester,
+  ) async {
+    final market = _Market()..state = 'accepted';
+    await _open(tester, market);
+    await _tap(tester, 'Bookings');
+    await _tap(tester, 'Waiting for payment');
+    await _tap(tester, 'Pay ₹1,800');
+    expect(find.text('Full refund'), findsOneWidget);
+    await _tap(tester, 'Not now');
+    expect(market.calls, isEmpty);
+    await _tap(tester, 'Pay ₹1,800');
+    await tester.tap(find.widgetWithText(FilledButton, 'Pay ₹1,800').last);
+    await tester.pumpAndSettle();
+    expect(market.calls.single.$1, 'pay');
+    expect(market.calls.single.$2['amount'], 180000);
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.textContaining('held until you confirm'), findsOneWidget);
+    expect(find.textContaining('5%'), findsNothing);
+  });
+
+  testWidgets('the switch changes tabs, keeps each side apart and fits', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final market = _Market()
+      ..role = 'provider'
+      ..state = 'confirmed'
+      ..payment = {'state': 'held', 'amount': 180000, 'at': 0};
+    await _open(tester, market);
+    await _tap(tester, 'Bookings');
+    expect(find.text('No bookings yet'), findsOneWidget);
+    await _tap(tester, 'Offer services');
+    expect(find.text('Explore'), findsNothing);
+    expect(find.text('Solo portraits'), findsOneWidget);
+    await _tap(tester, 'Earnings');
+    expect(find.text('₹1,710'), findsWidgets);
+    await _tap(tester, 'Availability');
+    expect(find.text('Earn from your photography'), findsOneWidget);
+    await _tap(tester, 'Account');
+    await _tap(tester, 'Book a session');
+    expect(find.text('Asha'), findsOneWidget);
+    await _tap(tester, 'Explore');
+    expect(find.text('Find photographers'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('signed-out bookings lead to sign-in', (tester) async {
     await _open(tester, _Market(), member: null);
@@ -235,7 +301,7 @@ void main() {
     final check = model.refresh();
     expect(await model.load('accept', const {'booking': 'b1'}), isTrue);
     await check;
-    expect(model.data!['state'], 'confirmed');
+    expect(model.data!['state'], 'accepted');
     model.dispose();
   });
 }

@@ -239,7 +239,9 @@ class _DetailsState extends State<Details> {
                           Fact(
                             Icons.payments_outlined,
                             'Payment',
-                            enabled ? 'Pay the photographer directly.' : 'Booking isn’t open yet. Once available, you’ll pay the photographer directly.',
+                            enabled
+                                ? 'You pay after the photographer accepts. We hold it until you confirm your photos.'
+                                : 'Booking isn’t open yet. You’ll pay only after a photographer accepts.',
                           ),
                           if (!enabled) ...[
                             const SizedBox(height: Space.sm),

@@ -17,7 +17,8 @@ Future<void> main() async {
       : '127.0.0.1';
   Uri? endpoint(String function, String configured) {
     if (local) {
-      return Uri.http('$host:5001', '/demo-mithravo/asia-south1/$function');
+      const port = int.fromEnvironment('FUNCTIONS_PORT', defaultValue: 5001);
+      return Uri.http('$host:$port', '/demo-mithravo/asia-south1/$function');
     }
     final remote = Uri.tryParse(configured);
     return remote != null && remote.isScheme('https') && remote.host.isNotEmpty

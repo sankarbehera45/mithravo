@@ -5,13 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mithravo/app/firebase.dart';
 import 'package:mithravo/main.dart' as app;
 
 // Needs the local Auth emulator, which publishes the codes it would have sent.
 Future<String> _latestCode(String phone) async {
   final reply = await http.get(
     Uri.parse(
-      'http://127.0.0.1:9099/emulator/v1/projects/demo-mithravo/verificationCodes',
+      'http://127.0.0.1:$localAuthPort/emulator/v1/projects/demo-mithravo/verificationCodes',
     ),
   );
   final codes = (jsonDecode(reply.body) as Map)['verificationCodes'] as List;
@@ -83,29 +84,33 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The seeded photographer answers from their own account.
+    // The seeded photographer answers from their own side of the app.
     await signIn('+919000000001');
-    await tab('Bookings');
-    await until(find.text('Photography jobs'));
+    await tap('Offer services');
+    await tab('Jobs');
     await tap('Awaiting response');
     await tap('Accept request');
     await tap('Accept request');
-    await until(find.text('Confirmed'));
-    await tester.enterText(find.byType(TextField), hello);
-    await press(find.byTooltip('Send message'));
-    await until(find.text(hello));
+    await until(find.text('Waiting for payment'));
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await signIn(customer);
+    await tap('Book a session');
     await tab('Bookings');
-    await tap('Confirmed');
+    await tap('Waiting for payment');
+    await tap('Pay ₹1,800');
+    await tap('Make test payment');
+    await until(find.text('Confirmed'));
+    await tester.enterText(find.byType(TextField), hello);
+    await press(find.byTooltip('Send message'));
     await until(find.text(hello));
     await tap('Cancel booking');
     await tester.enterText(find.byType(TextField).last, 'Finished testing');
     await tester.pumpAndSettle();
     await tap('Cancel booking');
     await until(find.text('Cancelled'));
+    await until(find.text('₹1,800 refunded in full.'));
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tab('Account');

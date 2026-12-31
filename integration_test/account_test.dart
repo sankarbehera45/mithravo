@@ -6,13 +6,14 @@ import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mithravo/features/account/data/google_identity.dart';
+import 'package:mithravo/app/firebase.dart';
 import 'package:mithravo/main.dart' as app;
 
 // Needs the local Auth emulator, which publishes the codes it would have sent.
 Future<String> _latestCode(String phone) async {
   final reply = await http.get(
     Uri.parse(
-      'http://127.0.0.1:9099/emulator/v1/projects/demo-mithravo/verificationCodes',
+      'http://127.0.0.1:$localAuthPort/emulator/v1/projects/demo-mithravo/verificationCodes',
     ),
   );
   final codes = (jsonDecode(reply.body) as Map)['verificationCodes'] as List;

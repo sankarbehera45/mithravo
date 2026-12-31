@@ -193,14 +193,15 @@ class _RequestPageState extends State<RequestPage> {
                   ),
                   Fact(
                     Icons.payments_outlined,
-                    'Travel included',
-                    'Pay ${o.name} directly',
+                    'Pay only after ${o.name} accepts',
+                    'Travel is included. We hold your payment until you confirm '
+                        'your photos.',
                   ),
                   Fact(
                     Icons.schedule,
                     'What happens next',
                     '${o.name} has two working hours to answer (9 am–6 pm, every day). '
-                        'It’s booked only once they accept.',
+                        'If they accept, you pay to confirm.',
                   ),
                   if (widget.replaces != null)
                     const Text(

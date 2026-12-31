@@ -6,6 +6,9 @@ import '../features/account/data/firebase_account.dart';
 import '../features/account/data/google_identity.dart';
 import '../features/account/domain/account.dart';
 
+/// Phone tests use their own services, so they never touch data made by hand.
+const localAuthPort = int.fromEnvironment('AUTH_PORT', defaultValue: 9099);
+
 /// Connects accounts to the local emulator, or to the project named by the
 /// build's Dart defines. Returns null when neither is ready so that browsing
 /// still works and no sign-in is offered.
@@ -41,7 +44,7 @@ Future<AccountGateway?> connectAccounts({
     await Firebase.initializeApp(options: options);
     final auth = FirebaseAuth.instance;
     if (local) {
-      await auth.useAuthEmulator(host, 9099);
+      await auth.useAuthEmulator(host, localAuthPort);
       // The emulator has no push or reCAPTCHA check to answer.
       await auth.setSettings(appVerificationDisabledForTesting: true);
     } else if (kDebugMode && const bool.fromEnvironment('AUTH_TEST_NUMBERS')) {

@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/brand.dart';
 import '../core/widgets/motion.dart';
 
 import '../features/marketplace/presentation/services.dart';
@@ -8,6 +10,7 @@ import '../features/marketplace/presentation/profile.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key, required this.explore, required this.account});
+
   final Widget explore;
   final Widget account;
 
@@ -47,44 +50,87 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  var _index = 0;
+  var _working = false;
+  var _tab = _Tab.explore;
 
-  List<Widget> _pages(Services? api) => [
-    widget.explore,
-    // Built when opened, so it always starts with the current bookings.
-    if (api != null)
-      if (_index != 1)
-        const SizedBox.shrink()
-      else if (api.account.current == null)
-        SignedOutBookings(onSignIn: () => setState(() => _index = 2))
-      else
-        const Dashboard(),
-    widget.account,
-  ];
+  void _switch(bool working) {
+    if (working == _working) return;
+    HapticFeedback.selectionClick();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _working = working;
+      // Account belongs to both sides, so it stays open.
+      if (_tab != _Tab.account) _tab = working ? _Tab.jobs : _Tab.explore;
+    });
+  }
+
+  Widget _page(_Tab tab, Services? api) {
+    if (tab == _Tab.explore) return widget.explore;
+    if (tab == _Tab.account) return widget.account;
+    // Built when opened, so these always start with the current state.
+    if (api == null || tab != _tab) return const SizedBox.shrink();
+    if (api.account.current == null) {
+      return SignedOutBookings(
+        working: _working,
+        onSignIn: () => setState(() => _tab = _Tab.account),
+      );
+    }
+    return switch (tab) {
+      _Tab.jobs => const Dashboard(working: true),
+      _Tab.availability => const SchedulePage(),
+      _Tab.earnings => const EarningsPage(),
+      _ => const Dashboard(),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final api = Services.maybe(context);
+    final tabs = [
+      if (_working) ...[
+        _Tab.jobs,
+        _Tab.availability,
+        _Tab.earnings,
+      ] else ...[
+        _Tab.explore,
+        if (api != null) _Tab.bookings,
+      ],
+      _Tab.account,
+    ];
+    final pages = IndexedStack(
+      index: _tab.index,
+      children: [
+        for (final tab in _Tab.values)
+          AnimatedSlide(
+            duration: motion(context),
+            curve: Curves.easeOutCubic,
+            offset: _tab == tab
+                ? Offset.zero
+                : Offset(tab.index < _tab.index ? -.05 : .05, 0),
+            child: TickerMode(enabled: _tab == tab, child: _page(tab, api)),
+          ),
+      ],
+    );
     return PopScope(
-      canPop: _index == 0,
+      canPop: _tab == tabs.first,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) setState(() => _index = 0);
+        if (!popped) setState(() => _tab = tabs.first);
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _index,
-          children: [
-            for (final (i, page) in _pages(api).indexed)
-              AnimatedSlide(
-                duration: motion(context),
-                curve: Curves.easeOutCubic,
-                offset: _index == i
-                    ? Offset.zero
-                    : Offset(i < _index ? -.05 : .05, 0),
-                child: TickerMode(enabled: _index == i, child: page),
+        body: api == null
+            ? pages
+            : Column(
+                children: [
+                  _ModeSwitch(working: _working, onChanged: _switch),
+                  Expanded(
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: pages,
+                    ),
+                  ),
+                ],
               ),
-          ],
-        ),
         bottomNavigationBar: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(
@@ -92,30 +138,117 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
           ),
           child: NavigationBar(
-            selectedIndex: _index,
+            selectedIndex: tabs.indexOf(_tab),
             onDestinationSelected: (index) {
               FocusManager.instance.primaryFocus?.unfocus();
-              setState(() => _index = index);
+              setState(() => _tab = tabs[index]);
             },
             destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.search),
-                label: 'Explore',
-              ),
-              if (api != null)
-                const NavigationDestination(
-                  icon: Icon(Icons.event_note),
-                  label: 'Bookings',
+              for (final tab in tabs)
+                NavigationDestination(
+                  icon: Icon(tab.icon),
+                  selectedIcon: Icon(tab.selected),
+                  label: tab.label,
                 ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Account',
-              ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+enum _Tab {
+  explore('Explore', Icons.search, Icons.search),
+  bookings('Bookings', Icons.event_note_outlined, Icons.event_note),
+  jobs('Jobs', Icons.photo_camera_outlined, Icons.photo_camera),
+  availability(
+    'Availability',
+    Icons.event_available_outlined,
+    Icons.event_available,
+  ),
+  earnings('Earnings', Icons.payments_outlined, Icons.payments),
+  account('Account', Icons.person_outline, Icons.person);
+
+  const _Tab(this.label, this.icon, this.selected);
+  final String label;
+  final IconData icon, selected;
+}
+
+/// Swaps the whole app between booking a session and offering one.
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.working, required this.onChanged});
+  final bool working;
+  final ValueChanged<bool> onChanged;
+
+  Widget _side(BuildContext context, String label, bool value) {
+    final selected = working == value;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onChanged(value),
+          child: AnimatedContainer(
+            duration: motion(context),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 40),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xs,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? Brand.paper : Brand.paper.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(Space.edge),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selected ? Brand.deep : Brand.paper,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    child: ColoredBox(
+      color: Brand.deep,
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          heightFactor: 1,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 420),
+            margin: const EdgeInsets.fromLTRB(
+              Space.edge,
+              Space.sm,
+              Space.edge,
+              Space.md,
+            ),
+            padding: const EdgeInsets.all(Space.xs),
+            decoration: BoxDecoration(
+              color: Brand.paper.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(Space.xl),
+            ),
+            child: Row(
+              children: [
+                _side(context, 'Book a session', false),
+                _side(context, 'Offer services', true),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
