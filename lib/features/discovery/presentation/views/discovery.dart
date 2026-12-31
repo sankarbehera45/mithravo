@@ -51,6 +51,8 @@ class _DiscoveryState extends State<Discovery> {
     final date = await showSessionCalendar(
       context,
       first: first,
+      preview: () => widget.search.find(_criteria()),
+      local: widget.local,
       selected: _date,
     );
     if (mounted && date != null) setState(() => _date = date);
@@ -79,14 +81,15 @@ class _DiscoveryState extends State<Discovery> {
     _style = null;
   });
 
+  Criteria _criteria({DateTime? date}) => Criteria(
+    area: _area,
+    radiusKm: _radius,
+    date: date,
+    budgetPaise: _budget,
+    style: _style,
+  );
   Future<void> _submit() async {
-    final criteria = Criteria(
-      area: _area,
-      radiusKm: _radius,
-      date: _date,
-      budgetPaise: _budget,
-      style: _style,
-    );
+    final criteria = _criteria(date: _date);
     final result = await Navigator.of(context).push<SearchExit>(
       MaterialPageRoute(
         builder: (_) => Results(

@@ -25,4 +25,4 @@ After seeding the local service, run `dart run tool/check_search.dart`. It exerc
 
 ## Foundation results · 31 December 2026
 
-Flutter 3.50.4 and Dart 3.14.4 passed analysis and 35 unit and widget tests. Thirteen Firebase tests passed against the local suite. A seeded guest search, session details and empty-result reset passed on the iPhone 16 simulator with iOS 18.6. Phone and Google sign-in and a photographer draft passed on a simulator against the Auth emulator. Android SDK unavailable. Native GPS, physical devices, assistive technology, real SMS, native Google sign-in, booking races, load and restore still require verification.
+Flutter 3.50.4 and Dart 3.14.4 passed analysis and 36 unit and widget tests. Thirteen Firebase tests passed against the local suite. A seeded guest search, session details and empty-result reset passed on the iPhone 16 simulator with iOS 18.6. Phone and Google sign-in and a photographer draft passed on a simulator against the Auth emulator. Android SDK unavailable. Native GPS, physical devices, assistive technology, real SMS, native Google sign-in, booking races, load and restore still require verification.

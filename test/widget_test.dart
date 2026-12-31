@@ -6,6 +6,7 @@ import 'package:mithravo/features/discovery/domain/search.dart';
 import 'package:mithravo/features/location/domain/locality.dart';
 import 'package:mithravo/features/discovery/presentation/views/quick_filters.dart';
 import 'package:mithravo/features/discovery/presentation/views/skyline.dart';
+import 'package:mithravo/features/discovery/presentation/views/session_calendar.dart';
 
 class _Denied implements AreaLocator {
   @override
@@ -63,6 +64,42 @@ Future<void> tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets(
+    'Monday-first calendar distinguishes next openings from unmarked days',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showSessionCalendar(
+                  context,
+                  first: DateTime(2027, 1, 1),
+                  selected: DateTime(2027, 1, 3),
+                  local: true,
+                  preview: () async => (items: [_anu(180000)], after: null),
+                ),
+                child: const Text('Calendar'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, 'Calendar');
+      expect(find.text('Solo portraits · Next opening'), findsOneWidget);
+      expect(
+        tester.getCenter(find.text('Mon')).dx,
+        closeTo(tester.getCenter(find.text('4')).dx, 1),
+      );
+      expect(
+        tester.getCenter(find.text('Fri')).dx,
+        closeTo(tester.getCenter(find.text('1')).dx, 1),
+      );
+      await tap(tester, '14');
+      expect(find.text('No highlighted times'), findsOneWidget);
+    },
+  );
+
   testWidgets('calendar honors reduced motion at large text', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
