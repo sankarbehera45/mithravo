@@ -25,7 +25,7 @@ Offer taps before typing: use chips for common amounts and keep unusual saved va
 
 ## Explore interactions
 
-Offer the next five Indian calendar dates as shortcuts. Tap a selected date again to clear it or use the full calendar. These shortcuts filter by day and do not promise availability. Reset keeps the destination. Keep search above the tabs on regular phones and inside the scroll view for short displays or enlarged type.
+Use a single date row to open the calendar and a clear button to return to any date. Edit distance and optional budget together. Apply saves both values and dismissing the sheet discards both edits. Reset keeps the destination. Keep search above the tabs on regular phones and inside the scroll view for short displays or enlarged type.
 
 The skyline rises once over 850 ms. Switching tabs and selecting a style use 220 ms transitions. Narrow screens use wrapping style chips. Reduced motion skips these transitions. Review the [default](screens/discovery.png) and [selected](screens/discovery-selected.png) states together.
 
@@ -41,6 +41,6 @@ The [calendar preview](screens/calendar.png) uses sample dates. Weeks start on M
 
 ### Portrait results and session details
 
-In [results](screens/portrait-sessions.png) the total sits beside the name and the next opening follows the package summary. The entire row opens [session details](screens/details.png). Details refresh the terms and group available times by date in India. Inclusions, delivery, exclusions and provider background follow the schedule. At narrow widths or large text sizes the thumbnail moves above the text.
+In [results](screens/portrait-sessions.png) the total sits beside the name and the next opening follows the package summary. Once all matches load, a single menu sorts multiple sessions by distance, price or next opening. The entire row opens [session details](screens/details.png). Details refresh the terms and group available times by date in India. Show the selected date first, or the first two days for an unrestricted search. If the selected day has filled up, explain the change. Expand other dates on demand. Inclusions, delivery, exclusions and provider background follow the schedule. At narrow widths or large text sizes the thumbnail moves above the text.
 
 Only labelled local fixtures show [sample imagery](../assets/sample_portraits/CREDITS.md). A shared photo transition connects the listing, cover and [zoomable viewer](screens/sample-photo.png). Reduce Motion skips this transition. Connected listings retain a text-first layout until the portfolio approval process is available.

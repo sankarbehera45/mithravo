@@ -20,9 +20,9 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tap('No limit');
+      await tap('5 km · No limit');
       await tester.enterText(find.byType(TextField), '2000');
-      await tap('Apply budget');
+      await tap('Apply filters');
       await tap('Find photographers');
       expect(find.text('Anu'), findsOneWidget);
       expect(find.text('Kiran'), findsOneWidget);
@@ -41,7 +41,7 @@ void main() {
       expect(find.text('No matching sessions'), findsOneWidget);
       await tap('Reset filters');
       expect(find.text('Madhapur'), findsOneWidget);
-      expect(find.text('No limit'), findsOneWidget);
+      expect(find.text('5 km · No limit'), findsOneWidget);
     },
   );
 }

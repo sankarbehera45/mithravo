@@ -8,17 +8,17 @@ import 'package:mithravo/features/location/domain/locality.dart';
 
 const _criteria = Criteria(area: Locality.gachibowli);
 
-Offer _offer(String id) => Offer(
+Offer _offer(String id, {int price = 1, int metres = 1, int day = 1}) => Offer(
   id: id,
   name: id,
   style: 'solo',
-  distanceM: 1,
-  totalPaise: 1,
+  distanceM: metres,
+  totalPaise: price,
   durationMinutes: 1,
   inclusions: 'a',
   exclusions: 'b',
   deliveryDays: 1,
-  nextStart: DateTime.utc(2027),
+  nextStart: DateTime.utc(2027, 1, day),
 );
 
 class _Search implements OfferSearch {
@@ -38,6 +38,32 @@ class _Search implements OfferSearch {
 }
 
 void main() {
+  test(
+    'sorting compares every result and never requests more inventory',
+    () async {
+      final search = _Search();
+      final model = ResultsViewModel(search, _criteria);
+      addTearDown(model.dispose);
+      final load = model.load();
+      search.replies.single.complete((
+        items: [
+          _offer('a', price: 300, metres: 10, day: 3),
+          _offer('b', price: 100, metres: 20, day: 2),
+          _offer('c', price: 200, metres: 30, day: 1),
+        ],
+        after: null,
+      ));
+      await load;
+      model.sort(SessionOrder.price);
+      expect(model.items.first.id, 'b');
+      model.sort(SessionOrder.time);
+      expect(model.items.first.id, 'c');
+      model.sort(SessionOrder.distance);
+      expect(model.items.first.id, 'a');
+      expect(search.replies, hasLength(1));
+    },
+  );
+
   test('results load once per tap and retry the page that failed', () async {
     final search = _Search();
     final model = ResultsViewModel(search, _criteria);

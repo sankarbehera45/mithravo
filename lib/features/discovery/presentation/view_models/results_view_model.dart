@@ -1,6 +1,24 @@
 import '../../../../core/view_model.dart';
 import '../../domain/search.dart';
 
+enum SessionOrder {
+  distance('Nearest'),
+  price('Lowest price'),
+  time('Soonest');
+
+  const SessionOrder(this.label);
+  final String label;
+
+  int compare(Offer a, Offer b) {
+    final difference = switch (this) {
+      distance => a.distanceM.compareTo(b.distanceM),
+      price => a.totalPaise.compareTo(b.totalPaise),
+      time => a.nextStart.compareTo(b.nextStart),
+    };
+    return difference != 0 ? difference : a.id.compareTo(b.id);
+  }
+}
+
 class ResultsViewModel extends ViewModel {
   ResultsViewModel(this._search, this.criteria);
   final OfferSearch _search;
@@ -10,6 +28,16 @@ class ResultsViewModel extends ViewModel {
   Cursor? _after;
   bool _loading = false;
   SearchIssue? _issue;
+
+  SessionOrder _order = SessionOrder.distance;
+  SessionOrder get order => _order;
+  void sort(SessionOrder value) {
+    if (hasMore || loading || value == _order) return;
+    update(() {
+      _order = value;
+      _items.sort(value.compare);
+    });
+  }
 
   List<Offer> get items => List.unmodifiable(_items);
   bool get loading => _loading;

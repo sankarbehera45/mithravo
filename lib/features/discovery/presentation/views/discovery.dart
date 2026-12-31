@@ -58,20 +58,17 @@ class _DiscoveryState extends State<Discovery> {
     if (mounted && date != null) setState(() => _date = date);
   }
 
-  Future<void> _pickRadius() async {
-    final km = await editor<int>(
+  Future<void> _pickLimits() async {
+    final limits = await editor<SearchLimits>(
       context,
-      'Search radius',
-      RadiusEditor(_radius),
+      'Distance and budget',
+      SearchFilters(_radius, _budget),
     );
-    if (mounted && km != null) setState(() => _radius = km);
-  }
-
-  Future<void> _pickBudget() async {
-    final amount = await editor<int>(context, 'Budget', BudgetEditor(_budget));
-    if (mounted && amount != null) {
-      setState(() => _budget = amount == 0 ? null : amount);
-    }
+    if (!mounted || limits == null) return;
+    setState(() {
+      _radius = limits.radiusKm;
+      _budget = limits.budgetPaise;
+    });
   }
 
   void _reset() => setState(() {
@@ -190,44 +187,13 @@ class _DiscoveryState extends State<Discovery> {
                             ),
                         ],
                       ),
-                      QuickDates(
-                        today: indiaTime(DateTime.now()),
-                        selected: _date,
-                        onChanged: (day) => setState(() => _date = day),
-                      ),
-                      const SizedBox(height: Space.md),
                       const Divider(),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final radius = FormRow(
-                            label: 'Radius',
-                            value: '$_radius km',
-                            icon: Icons.radar,
-                            onTap: _pickRadius,
-                          );
-                          final budget = FormRow(
-                            label: 'Budget',
-                            value: _budget == null
-                                ? 'No limit'
-                                : price(_budget!),
-                            icon: Icons.currency_rupee,
-                            onTap: _pickBudget,
-                          );
-                          if (constraints.maxWidth < 338 ||
-                              (_budget ?? 0) >= 10000000 ||
-                              MediaQuery.textScalerOf(context).scale(16) > 18) {
-                            return Column(
-                              children: [radius, const Divider(), budget],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              Expanded(child: radius),
-                              const SizedBox(width: Space.lg),
-                              Expanded(child: budget),
-                            ],
-                          );
-                        },
+                      FormRow(
+                        label: 'Distance and budget',
+                        value:
+                            '$_radius km · ${_budget == null ? 'No limit' : 'Up to ${price(_budget!)}'}',
+                        icon: Icons.tune,
+                        onTap: _pickLimits,
                       ),
                       const Divider(),
                       ConstrainedBox(

@@ -117,38 +117,45 @@ class _ResultsState extends State<Results> {
             constraints: const BoxConstraints(maxWidth: Space.column),
             child: ListenableBuilder(
               listenable: _model,
-              builder: (context, _) => ListView.builder(
-                padding: const EdgeInsets.all(Space.edge),
-                itemCount: _model.items.length + 2,
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    return _SearchSummary(filters, local: widget.local);
-                  }
-                  if (index > _model.items.length) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: Space.edge),
-                      child: Smooth(
-                        child: KeyedSubtree(
-                          key: ValueKey((_model.loading, _model.issue)),
-                          child: _footer(),
-                        ),
-                      ),
-                    );
-                  }
-                  final item = _model.items[index - 1];
-                  return Column(
-                    children: [
-                      _Package(
-                        item,
-                        filters.service.styles[item.style] ?? item.style,
+              builder: (context, _) {
+                final items = _model.items;
+                return ListView.builder(
+                  padding: const EdgeInsets.all(Space.edge),
+                  itemCount: items.length + 2,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return _SearchSummary(
+                        filters,
                         local: widget.local,
-                        onTap: () => _open(item),
-                      ),
-                      const Divider(),
-                    ],
-                  );
-                },
-              ),
+                        model: _model,
+                      );
+                    }
+                    if (index > items.length) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: Space.edge),
+                        child: Smooth(
+                          child: KeyedSubtree(
+                            key: ValueKey((_model.loading, _model.issue)),
+                            child: _footer(),
+                          ),
+                        ),
+                      );
+                    }
+                    final item = items[index - 1];
+                    return Column(
+                      children: [
+                        _Package(
+                          item,
+                          filters.service.styles[item.style] ?? item.style,
+                          local: widget.local,
+                          onTap: () => _open(item),
+                        ),
+                        const Divider(),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
           ),
         ),
@@ -158,7 +165,12 @@ class _ResultsState extends State<Results> {
 }
 
 class _SearchSummary extends StatelessWidget {
-  const _SearchSummary(this.filters, {required this.local});
+  const _SearchSummary(
+    this.filters, {
+    required this.local,
+    required this.model,
+  });
+  final ResultsViewModel model;
   final Criteria filters;
   final bool local;
 
@@ -193,17 +205,46 @@ class _SearchSummary extends StatelessWidget {
             if (filters.budgetPaise case final budget?)
               'Up to ${price(budget)}',
             if (filters.style case final style?) filters.service.styles[style]!,
-            'Nearest first',
           ].join(' · '),
         ),
-        const SizedBox(height: Space.md),
-        if (local) ...[
-          Text(
-            'Sample listings and photos',
-            style: type.bodyMedium?.copyWith(color: Brand.warning),
+        const SizedBox(height: Space.sm),
+        if (model.items.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                local ? 'Samples · Travel included' : 'Travel included',
+                style: type.bodyMedium,
+              ),
+              if (model.items.length > 1 && !model.hasMore)
+                PopupMenuButton<SessionOrder>(
+                  tooltip: 'Sort sessions',
+                  initialValue: model.order,
+                  onSelected: model.sort,
+                  itemBuilder: (_) => [
+                    for (final option in SessionOrder.values)
+                      PopupMenuItem(value: option, child: Text(option.label)),
+                  ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Space.target),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            model.order.label,
+                            style: type.labelLarge?.copyWith(color: Brand.teal),
+                          ),
+                        ),
+                        const Icon(Icons.expand_more, color: Brand.teal),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: Space.sm),
-        ],
+        const SizedBox(height: Space.sm),
         const Divider(),
       ],
     );
@@ -248,13 +289,6 @@ class _Package extends StatelessWidget {
         Text(
           '$style · ${offer.durationMinutes} min · ${(offer.distanceM / 1000).toStringAsFixed(1)} km',
         ),
-        const SizedBox(height: Space.sm),
-        Text(
-          offer.inclusions,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: type.bodyMedium?.copyWith(color: Brand.ink),
-        ),
         const SizedBox(height: Space.md),
         Text(
           '$next · ${sessionTime(offer.nextStart)} IST',
@@ -287,7 +321,7 @@ class _Package extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.edge),
+          padding: const EdgeInsets.symmetric(vertical: Space.lg),
           child: LayoutBuilder(
             builder: (context, bounds) {
               final narrow =
@@ -311,7 +345,7 @@ class _Package extends StatelessWidget {
                   if (photo != null)
                     SizedBox(
                       width: bounds.maxWidth * .32,
-                      height: 166,
+                      height: 124,
                       child: Portrait(photo),
                     )
                   else

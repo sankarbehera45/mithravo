@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mithravo/app/mithravo.dart';
+import 'package:mithravo/features/discovery/presentation/views/details.dart';
 import 'package:mithravo/features/discovery/domain/search.dart';
 import 'package:mithravo/features/location/domain/locality.dart';
 import 'package:mithravo/features/discovery/presentation/views/quick_filters.dart';
@@ -64,6 +65,60 @@ Future<void> tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('closing filters discards distance and budget together', (
+    tester,
+  ) async {
+    final search = _Search();
+    await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
+    await tap(tester, '5 km · No limit');
+    await tester.tap(find.byTooltip('Increase by one kilometre'));
+    await tester.enterText(find.byType(TextField), '2000');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(tester, 'Find photographers');
+    expect(search.requests.single.radiusKm, 5);
+    expect(search.requests.single.budgetPaise, isNull);
+  });
+
+  testWidgets('sort menu changes order without repeating search', (
+    tester,
+  ) async {
+    final search = _Search()..offers = [_anu(200000), _anu(180000, id: 'q2')];
+    await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
+    await tap(tester, 'Find photographers');
+    await tap(tester, 'Nearest');
+    await tap(tester, 'Lowest price');
+    expect(
+      tester.getTopLeft(find.text('₹1,800')).dy,
+      lessThan(tester.getTopLeft(find.text('₹2,000')).dy),
+    );
+    expect(search.requests, hasLength(1));
+  });
+
+  testWidgets('a changed date is called out and alternatives can be opened', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Details(
+          offer: _anu(180000),
+          criteria: Criteria(
+            area: Locality.madhapur,
+            date: DateTime(2027, 1, 4),
+          ),
+          search: _Search(),
+          local: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no longer available'), findsOneWidget);
+    expect(find.text('Sun, 3 Jan 2027'), findsNothing);
+    await tap(tester, 'See other dates');
+    expect(find.text('Sun, 3 Jan 2027'), findsOneWidget);
+  });
+
   testWidgets('sample photos open full screen only in the local catalogue', (
     tester,
   ) async {
@@ -160,19 +215,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('quick day and style apply to search and can be reset', (
+  testWidgets('calendar date and style apply to search and can be reset', (
     tester,
   ) async {
     final search = _Search();
     await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
     await tester.pumpAndSettle();
-    final today = tester.widget<QuickDates>(find.byType(QuickDates)).today;
+    final today = indiaTime(DateTime.now());
     final next = DateTime(today.year, today.month, today.day + 1);
-    await tap(tester, DateFormat('d MMM', 'en_US').format(next));
+    await tap(tester, 'Any date');
+    await tap(
+      tester,
+      'Use ${DateFormat('EEE, d MMM y', 'en_US').format(next)}',
+    );
     await tap(tester, 'Couple');
     await tap(tester, 'Find photographers');
-    expect(search.requests.single.date, next);
-    expect(search.requests.single.style, 'couple');
+    expect(search.requests.last.date, next);
+    expect(search.requests.last.style, 'couple');
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap(tester, 'Reset filters');
@@ -278,12 +337,12 @@ void main() {
   ) async {
     final search = _Search()..offline = true;
     await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
-    await tap(tester, 'No limit');
+    await tap(tester, '5 km · No limit');
     await tester.enterText(find.byType(TextField), '0');
-    await tap(tester, 'Apply budget');
+    await tap(tester, 'Apply filters');
     expect(find.textContaining('above ₹0'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '2000');
-    await tap(tester, 'Apply budget');
+    await tap(tester, 'Apply filters');
     await tap(tester, 'Solo');
     await tap(tester, 'Find photographers');
     expect(find.textContaining('Check your connection'), findsOneWidget);
@@ -293,7 +352,7 @@ void main() {
     expect(search.requests.last.budgetPaise, 200000);
     expect(search.requests.last.style, 'solo');
     await tap(tester, 'Reset filters');
-    expect(find.text('No limit'), findsOneWidget);
+    expect(find.text('5 km · No limit'), findsOneWidget);
   });
 
   testWidgets(
@@ -307,11 +366,11 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final search = _Search();
       await tester.pumpWidget(Mithravo(search: search, locator: _Denied()));
-      await tap(tester, '5 km');
+      await tap(tester, '5 km · No limit');
       await tester.ensureVisible(find.byTooltip('Increase by one kilometre'));
       await tester.tap(find.byTooltip('Increase by one kilometre'));
       await tester.pumpAndSettle();
-      await tap(tester, 'Apply radius');
+      await tap(tester, 'Apply filters');
       await tap(tester, 'Find photographers');
       expect(search.requests.single.radiusKm, 6);
       expect(tester.takeException(), isNull);

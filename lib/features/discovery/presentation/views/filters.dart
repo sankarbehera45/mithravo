@@ -4,19 +4,46 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
 
-class RadiusEditor extends StatefulWidget {
-  const RadiusEditor(this.initial, {super.key});
-  final int initial;
+typedef SearchLimits = ({int radiusKm, int? budgetPaise});
+
+class SearchFilters extends StatefulWidget {
+  const SearchFilters(this.radiusKm, this.paise, {super.key});
+  final int radiusKm;
+  final int? paise;
   @override
-  State<RadiusEditor> createState() => _RadiusEditorState();
+  State<SearchFilters> createState() => _SearchFiltersState();
 }
 
-class _RadiusEditorState extends State<RadiusEditor> {
-  late int km = widget.initial;
+class _SearchFiltersState extends State<SearchFilters> {
+  late int km = widget.radiusKm;
+  late final _controller = TextEditingController(
+    text: widget.paise == null ? '' : (widget.paise! ~/ 100).toString(),
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final rupees = int.tryParse(_controller.text);
+    if (_controller.text.isNotEmpty && (rupees == null || rupees <= 0)) {
+      setState(() => _error = 'Enter an amount above ₹0.');
+    } else {
+      Navigator.pop(context, (
+        radiusKm: km,
+        budgetPaise: rupees == null ? null : rupees * 100,
+      ));
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const Text('Distance from the area centre'),
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -47,53 +74,9 @@ class _RadiusEditorState extends State<RadiusEditor> {
         onChanged: (v) => setState(() => km = v.round()),
       ),
       const SizedBox(height: Space.lg),
-      const Text(
-        'Approximate distance from the area centre. Travel time may vary.',
-      ),
-      const SizedBox(height: Space.lg),
-      PrimaryAction(
-        'Apply radius',
-        onPressed: () => Navigator.pop(context, km),
-      ),
-    ],
-  );
-}
-
-class BudgetEditor extends StatefulWidget {
-  const BudgetEditor(this.paise, {super.key});
-  final int? paise;
-  @override
-  State<BudgetEditor> createState() => _BudgetEditorState();
-}
-
-class _BudgetEditorState extends State<BudgetEditor> {
-  late final _controller = TextEditingController(
-    text: widget.paise == null ? '' : (widget.paise! ~/ 100).toString(),
-  );
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _apply() {
-    final rupees = int.tryParse(_controller.text);
-    if (rupees == null || rupees <= 0) {
-      setState(() => _error = 'Enter an amount above ₹0.');
-    } else {
-      Navigator.pop(context, rupees * 100);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
       TextField(
         controller: _controller,
-        autofocus: true,
+        onChanged: (_) => setState(() => _error = null),
         keyboardType: TextInputType.number,
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,
@@ -102,17 +85,24 @@ class _BudgetEditorState extends State<BudgetEditor> {
         decoration: InputDecoration(
           prefixText: '₹ ',
           errorText: _error,
-          labelText: 'Maximum total',
+          labelText: 'Maximum total (optional)',
+          hintText: 'No limit',
+          suffixIcon: _controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear budget',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() {
+                    _controller.clear();
+                    _error = null;
+                  }),
+                ),
           helperText: 'Includes provider travel',
         ),
         onSubmitted: (_) => _apply(),
       ),
       const SizedBox(height: Space.lg),
-      PrimaryAction('Apply budget', onPressed: _apply),
-      TextButton(
-        onPressed: () => Navigator.pop(context, 0),
-        child: const Text('No limit'),
-      ),
+      PrimaryAction('Apply filters', onPressed: _apply),
     ],
   );
 }

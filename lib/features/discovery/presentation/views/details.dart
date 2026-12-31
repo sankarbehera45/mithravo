@@ -117,7 +117,10 @@ class _DetailsState extends State<Details> {
                             child: KeyedSubtree(
                               key: ValueKey((details != null, _model.issue)),
                               child: details != null
-                                  ? _Openings(details.openings)
+                                  ? _Openings(
+                                      details.openings,
+                                      widget.criteria.date,
+                                    )
                                   : switch (_model.issue) {
                                       final issue? => _problem(issue),
                                       null => const LoadingRows(
@@ -150,10 +153,13 @@ class _DetailsState extends State<Details> {
                           const Fact(
                             Icons.payments_outlined,
                             'Payment',
-                            'Pay the photographer directly. Travel is included in the total.',
+                            'Booking isn’t open yet. Once available, you’ll pay the photographer directly.',
                           ),
-                          const Text(
-                            'Booking isn’t open yet. You can still compare sessions.',
+                          const SizedBox(height: Space.sm),
+                          PrimaryAction(
+                            'Back to photographers',
+                            icon: Icons.arrow_back,
+                            onPressed: () => Navigator.pop(context),
                           ),
                         ],
                       ),
@@ -210,7 +216,7 @@ class _Heading extends StatelessWidget {
         const SizedBox(height: Space.sm),
         SessionSummary(offer, '$style portraits'),
         const SizedBox(height: Space.xs),
-        Text('From ${criteria.area.label} · Travel included'),
+        Text('Near ${criteria.area.label} · Travel included'),
       ],
     );
   }
@@ -260,69 +266,113 @@ class _About extends StatelessWidget {
   }
 }
 
-class _Openings extends StatelessWidget {
-  const _Openings(this.openings);
+class _Openings extends StatefulWidget {
+  const _Openings(this.openings, this.requested);
   final List<DateTime> openings;
+  final DateTime? requested;
+  @override
+  State<_Openings> createState() => _OpeningsState();
+}
+
+class _OpeningsState extends State<_Openings> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final days = <String, List<String>>{};
-    for (final start in openings) {
+    final requested = widget.requested;
+    String? match;
+    for (final start in widget.openings.toList()..sort()) {
+      if (requested != null &&
+          DateUtils.isSameDay(indiaTime(start), requested)) {
+        match = sessionDay(start);
+      }
       days.putIfAbsent(sessionDay(start), () => []).add(sessionTime(start));
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Brand.wash,
-        borderRadius: BorderRadius.circular(Space.radius),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(Space.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Space.sm,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text('Open times', style: type.titleMedium),
-                ),
-                Text('India time', style: type.bodyMedium),
-              ],
-            ),
-            const SizedBox(height: Space.md),
-            if (days.isEmpty) const Text('No upcoming times listed.'),
-            for (final (index, entry) in days.entries.indexed) ...[
-              if (index > 0)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: Space.md),
-                  child: Divider(),
-                ),
-              MergeSemantics(
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: Space.sm,
-                  runSpacing: Space.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(entry.key, style: type.bodyLarge),
-                    Text(
-                      entry.value.join(', '),
-                      style: type.bodyLarge?.copyWith(
-                        color: Brand.deep,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+    final alternatives = days.entries.where((day) => day.key != match).toList();
+    final limit = requested == null ? 2 : 0;
+    final showMore = alternatives.length > limit;
+    final visible = [
+      if (match != null) MapEntry(match, days[match]!),
+      if (_expanded) ...alternatives else ...alternatives.take(limit),
+    ];
+    return AnimatedSize(
+      duration: motion(context),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Brand.wash,
+          borderRadius: BorderRadius.circular(Space.radius),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.sm,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text('Open times', style: type.titleMedium),
+                  ),
+                  Text('India time', style: type.bodyMedium),
+                ],
               ),
+              const SizedBox(height: Space.md),
+              if (days.isEmpty)
+                const Text('No upcoming times listed.')
+              else if (requested != null && match == null)
+                const Text('Your selected day is no longer available.')
+              else if (match != null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: Space.xs),
+                  child: Text('Your selected date'),
+                ),
+              for (final (index, entry) in visible.indexed) ...[
+                if (index > 0)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: Space.md),
+                    child: Divider(),
+                  ),
+                MergeSemantics(
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: Space.sm,
+                    runSpacing: Space.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(entry.key, style: type.bodyLarge),
+                      Text(
+                        entry.value.join(', '),
+                        style: type.bodyLarge?.copyWith(
+                          color: Brand.deep,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (showMore)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _expanded = !_expanded),
+                    icon: Icon(
+                      _expanded ? Icons.expand_less : Icons.expand_more,
+                    ),
+                    label: Text(
+                      _expanded ? 'Show fewer dates' : 'See other dates',
+                    ),
+                  ),
+                ),
             ],
-            const SizedBox(height: Space.md),
-            const Text('Times may change before acceptance.'),
-          ],
+          ),
         ),
       ),
     );
