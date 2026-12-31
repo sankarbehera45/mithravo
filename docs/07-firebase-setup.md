@@ -15,7 +15,7 @@ Use an iOS simulator or Android emulator to reach the local HTTPS function over 
 
 ## Connect sign-in to a project
 
-Enable Phone and Google in Firebase Authentication. Register the iOS and Android apps with their final IDs. Put the values below in a local file such as `.env.dev.json`, which Git ignores, then run with `--dart-define=EMULATORS=false --dart-define-from-file=.env.dev.json`. Use a separate file per platform because the app IDs differ.
+Enable Phone and Google in Firebase Authentication. Register the iOS and Android apps with their final IDs. The development project is mitravo-6d0ce with app ID com.mithravo.app. Its values belong in `.env.ios.json` and `.env.android.json`, which Git ignores. Set EMULATORS to false in both. Run with `flutter run --dart-define-from-file=.env.ios.json`.
 
 | Define | Source |
 | --- | --- |
@@ -23,7 +23,7 @@ Enable Phone and Google in Firebase Authentication. Register the iOS and Android
 | GOOGLE_CLIENT_ID | iOS OAuth client. Leave out on Android. |
 | GOOGLE_SERVER_CLIENT_ID | Web OAuth client. Required on Android. |
 
-On iOS replace the emulator URL scheme in Info.plist with the reversed iOS client ID, and upload an APNs key for silent phone verification. On Android register the SHA-1 and SHA-256 signing fingerprints. Start with Firebase test phone numbers. Real SMS needs the paid Blaze plan, so restrict SMS regions and set a budget alert first.
+On iOS the reversed client ID and encoded app ID are registered as URL schemes in Info.plist. Change both for another project. For real phones upload an APNs key for silent phone verification. On Android register the SHA-1 and SHA-256 signing fingerprints. Under Authentication, Settings, SMS region policy allow only the countries you serve. Start with Firebase test phone numbers. AUTH_TEST_NUMBERS set to true lets a debug simulator build use them without push. Check them with `flutter test integration_test/connected_sign_in_test.dart -d DEVICE_ID --dart-define-from-file=.env.ios.json --dart-define=TEST_PHONE=NUMBER --dart-define=TEST_CODE=CODE`. Real SMS needs the paid Blaze plan, so restrict SMS regions and set a budget alert first.
 
 ## Connected environments still to provision
 

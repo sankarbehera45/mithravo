@@ -44,6 +44,10 @@ Future<AccountGateway?> connectAccounts({
       await auth.useAuthEmulator(host, 9099);
       // The emulator has no push or reCAPTCHA check to answer.
       await auth.setSettings(appVerificationDisabledForTesting: true);
+    } else if (kDebugMode && const bool.fromEnvironment('AUTH_TEST_NUMBERS')) {
+      // Simulators cannot receive the silent push that proves a real app.
+      // With this setting only the project's fictional test numbers work.
+      await auth.setSettings(appVerificationDisabledForTesting: true);
     }
     return FirebaseAccount(
       auth,

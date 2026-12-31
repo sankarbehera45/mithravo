@@ -34,6 +34,15 @@
 				<string>app-1-000000000000-ios-0000000000000000</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Firebase and Google sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.169973895247-9k835ae1u15oef5pnfcfjekjvhvfqqjs</string>
+				<string>app-1-169973895247-ios-6a4a72e74904f9de39da3a</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
