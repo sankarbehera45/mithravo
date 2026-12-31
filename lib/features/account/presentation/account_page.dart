@@ -135,7 +135,8 @@ class _AccountPageState extends State<AccountPage> {
                   children: [
                     if (widget.local) ...[
                       const Text(
-                        'Local test accounts · No SMS is sent',
+                        'Local test accounts · No SMS is sent. '
+                        'Find the code in the “Start local services” terminal.',
                         style: TextStyle(
                           color: Brand.warning,
                           fontWeight: FontWeight.w600,
