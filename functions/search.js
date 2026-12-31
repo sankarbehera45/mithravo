@@ -2,6 +2,7 @@
 
 const { FieldPath } = require('firebase-admin/firestore');
 
+const { available } = require('./schedule');
 const day = 86400000;
 const ist = 330 * 60000;
 const pageSize = 20;
@@ -105,16 +106,20 @@ async function search(db, input, now = Date.now()) {
     const terms = candidate(offer, input, now, config.styles);
     if (!terms) continue;
     refs.set(offer.providerId, db.collection('providers').doc(offer.providerId));
-    matches.push({ id: doc.id, providerId: offer.providerId, terms });
+    matches.push({ id: doc.id, providerId: offer.providerId, terms, offer });
   }
   const profiles = refs.size ? await db.getAll(...refs.values()) : [];
   const approved = new Map();
   for (const profile of profiles) {
     const p = profile.data();
-    if (approvedFor(p, input.category)) approved.set(profile.id, p.displayName);
+    if (approvedFor(p, input.category)) approved.set(profile.id, p);
   }
   const items = matches.filter(m => approved.has(m.providerId))
-    .map(m => ({ ...m.terms, id: m.id, name: approved.get(m.providerId) }));
+    .flatMap(m => {
+      const p = approved.get(m.providerId);
+      const nextStart = openings(m.offer, now, input.date).find(t => available(p, m.offer, t));
+      return nextStart ? [{ ...m.terms, nextStart, id: m.id, name: p.displayName }] : [];
+    });
   const last = docs[pageSize - 1];
   const after = docs.length > pageSize ? { id: last.id, distanceM: last.get('distanceM') } : null;
   return { items, after };
@@ -137,16 +142,18 @@ async function details(db, input, now = Date.now()) {
   if (!terms) return null;
   const profile = (await db.collection('providers').doc(offer.providerId).get()).data();
   if (!approvedFor(profile, input.category)) return null;
+  const free = openings(offer, now).filter(t => available(profile, offer, t));
+  if (!free.length) return null;
   return {
-    ...terms,
+    ...terms, nextStart: free[0],
     id: input.id,
     name: profile.displayName,
     about: text(profile.about) ? profile.about : null,
     languages: Array.isArray(profile.languages)
       ? profile.languages.filter(text).slice(0, 10) : [],
     experienceYears: positive(profile.experienceYears) ? profile.experienceYears : null,
-    openings: openings(offer, now).slice(0, maxOpenings),
+    openings: free.slice(0, maxOpenings),
   };
 }
 
-module.exports = { search, details, supports, InvalidSearch };
+module.exports = { approvedFor, candidate, search, details, supports, InvalidSearch };

@@ -1,0 +1,133 @@
+'use strict';
+const { test, beforeEach, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { initializeApp, deleteApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+const { details, search } = require('../search');
+const { populate, offerPath, category, area } = require('./inventory');
+const { request, change } = require('../bookings');
+const { deadline, hour, day } = require('../schedule');
+
+assert.match(process.env.FIRESTORE_EMULATOR_HOST, /^127\.0\.0\.1:/);
+const app = initializeApp({ projectId: 'demo-mithravo-bookings' });
+const db = getFirestore(app);
+const now = Date.parse('2027-01-01T12:00Z');
+const person = uid => ({ uid, phone: true, email: true });
+let args;
+const ask = (uid = 'customer', overrides = {}) => db.runTransaction(tx =>
+  request(db, tx, person(uid), { ...args, ...overrides }, now));
+const run = (booking, action, uid = 'anu', extra = {}, at = now) => db.runTransaction(tx =>
+  change(db, tx, person(uid), { booking, action, ...extra }, at));
+
+beforeEach(async () => {
+  for (const name of ['requests','pending','blocks','bookings','reviews','accounts']) {
+    await db.recursiveDelete(db.collection(name));
+  }
+  await populate(db, now);
+  const terms = await details(db, { category, area, id: 'anu' }, now);
+  args = { category, area, offerId: 'anu', terms, start: terms.nextStart, adult: true, retry: 'request1' };
+});
+after(() => deleteApp(app));
+
+test('deadline spends only staffed time including overnight and weekends', () => {
+  assert.equal(deadline(now), now + 17 * hour);
+  assert.equal(deadline(now - 10 * hour), now - 6.5 * hour);
+  assert.equal(deadline(now - 2 * hour), now);
+});
+
+test('pending requests are idempotent, concurrent conflicting accepts serialize', async () => {
+  const [a,b,c] = await Promise.all([ask(),ask(),ask('other')]);
+  assert.equal(a.id,b.id);
+  assert.equal((await ask('customer', {retry:'other'})).id,a.id);
+  const results = await Promise.allSettled([run(a.id,'accept'),run(c.id,'accept')]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length,1);
+  const found = await search(db,{category,area,radiusKm:5},now);
+  assert.equal(found.items.find(i => i.id === 'anu').nextStart,args.start + day);
+  const winner = results[0].status === 'fulfilled' ? a : c;
+  await run(winner.id,'cancel','anu',{reason:'Change of plans'});
+  await assert.rejects(run(winner.id,'review','customer',{rating:5,body:'No'}));
+  assert.equal((await details(db,{category,area,id:'anu'},now)).nextStart,args.start);
+});
+
+test('self booking, price changes, stale starts, blocked and suspended accounts fail', async () => {
+  await assert.rejects(ask('anu'));
+  await assert.rejects(ask('customer',{ start: now }));
+  const {id} = await ask();
+  await assert.rejects(run(id,'accept','customer'));
+  await assert.rejects(run(id,'accept','anu',{},deadline(now)));
+  await db.doc(offerPath+'anu').update({totalPaise:120000});
+  await assert.rejects(run(id,'accept'));
+  await populate(db,now);
+  await db.doc('accounts/anu').set({suspended:true});
+  await assert.rejects(run(id,'accept'));
+  await db.doc('accounts/anu').update({suspended:false});
+  await run(id,'block','customer',{reason:'Report issue'});
+  await assert.rejects(run(id,'accept'));
+});
+
+test('attendance and delivery alone cannot unlock a review, receipt permits one', async () => {
+  const { id } = await ask();
+  await run(id,'accept');
+  const msg = {body:'Meet near the public entrance',retry:'msg'};
+  await assert.rejects(run(id,'message','stranger',msg));
+  await run(id,'message','customer',msg);
+  await run(id,'message','customer',msg);
+  assert.equal((await db.collection('bookings/'+id+'/messages').get()).size,1);
+  await assert.rejects(run(id,'attend'));
+  await run(id,'attend','anu',{},args.start);
+  const review = () => run(id,'review','customer',{rating:5,body:'Wonderful'},args.start + day);
+  await assert.rejects(review());
+  await run(id,'deliver','anu',{body:'Sent privately'},args.start + hour);
+  await assert.rejects(review());
+  await run(id,'receive','customer',{},args.start + day);
+  await review();
+  await assert.rejects(review());
+  assert.equal((await db.doc('providers/anu').get()).get('count'),1);
+});
+
+test('rescheduling keeps original until both agree', async () => {
+  const first = await ask();
+  await run(first.id,'accept');
+  const next = await ask('customer',{retry:'move',replaces:first.id,start:args.start+day});
+  const original = db.doc('bookings/'+first.id);
+  assert.equal((await original.get()).get('state'),'confirmed');
+  await run(next.id,'accept');
+  assert.equal((await original.get()).get('state'),'rescheduled');
+});
+
+const { operations } = require('../operations');
+const { market } = require('../market');
+const { application } = require('../applications');
+const { getAuth } = require('firebase-admin/auth');
+test('review is role restricted, creates a real listing and supports time off, cases and suspension', async () => {
+  const auth = getAuth(app);
+  const owner = person('owner'), reviewer = person('reviewer');
+  const ops = input => operations(db,auth,reviewer,input,now);
+  const call = input => market(db,owner,input,now);
+  await assert.rejects(ops({action:'queue'}));
+  await db.doc('operators/reviewer').set({active:true});
+  await auth.createUser({uid:owner.uid,email:'owner@example.test',emailVerified:true,phoneNumber:'+919811112233'});
+  const draft = {kind:'individual',performerName:'Lal',about:'Daytime portraiture',languages:['English'],
+    experienceYears:1,area,travelLimitKm:5,style:'solo',totalPaise:100000,durationMinutes:30,
+    deliveryDays:2,inclusions:'6 edits',exclusions:'Printing'};
+  await application(db,owner,{action:'submit',draft,agreed:['adult','rights','checks']});
+  const queue = await ops({action:'queue'});
+  const approval = {action:'approve', target:owner.uid, version:queue.applications[0].version,
+    reason:'Checked in person',distanceM:500,identity:true,skills:true};
+  await assert.rejects(ops({...approval,identity:false}));
+  await ops(approval);
+  const {listing} = await call({action:'dashboard'});
+  const profile = () => details(db,{category,area,id:listing.offerId},now);
+  assert.equal(await profile(),null);
+  await call({action:'schedule',start:args.start});
+  assert.equal((await profile()).name,'Lal');
+  await call({action:'schedule',start:args.start,remove:true});
+  assert.equal(await profile(),null);
+  const ticket = await call({action:'support',reason:'Question about hours'});
+  await ops({action:'resolve',target:ticket.id,reason:'9 am to 6 pm'});
+  await call({action:'appeal',caseId:ticket.id,reason:'What about weekends?'});
+  await ops({action:'suspend',target:owner.uid,reason:'Under review'});
+  await assert.rejects(call({action:'schedule',start:args.start}));
+  await ops({action:'restore',target:owner.uid,reason:'Cleared'});
+  assert.equal((await db.collection('audit').get()).size,4);
+});

@@ -31,7 +31,7 @@ exports.searchOffers = guestRead('Discovery', ({ search }, db, body) => search(d
 exports.offerDetails = guestRead('Details', ({ details }, db, body) => details(db, body));
 
 // Acts only for the person proven by the Firebase ID token.
-exports.providerApplication = onRequest({
+const authenticated = respond => onRequest({
   region: 'asia-south1', maxInstances: 2, timeoutSeconds: 10,
 }, async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -39,10 +39,10 @@ exports.providerApplication = onRequest({
   if (!req.is('application/json') || req.rawBody.length > 16384) return res.status(400).end();
   const { getAuth } = require('firebase-admin/auth');
   const { getFirestore } = require('firebase-admin/firestore');
-  const { application, identify, Refused } = require('./applications');
+  const { identify, Refused } = require('./applications');
   try {
     const person = await identify(getAuth(), req.get('authorization'));
-    res.json(await application(getFirestore(), person, req.body));
+    res.json(await respond(getFirestore(), person, req.body, getAuth()));
   } catch (error) {
     if (error instanceof Refused) {
       return res.status(error.status).json({ code: error.code, fields: error.fields });
@@ -51,3 +51,10 @@ exports.providerApplication = onRequest({
     res.status(503).end();
   }
 });
+
+exports.providerApplication = authenticated((db, person, input) =>
+  require('./applications').application(db, person, input));
+exports.marketplace = authenticated((db, person, input) =>
+  require('./market').market(db, person, input));
+exports.operations = authenticated((db, person, input, auth) =>
+  require('./operations').operations(db, auth, person, input));
