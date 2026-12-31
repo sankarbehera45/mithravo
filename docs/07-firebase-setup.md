@@ -13,6 +13,18 @@ Install locked dependencies with `npm ci --prefix functions`. From the project r
 
 Use an iOS simulator or Android emulator to reach the local HTTPS function over the development HTTP transport. Never point a physical phone at an arbitrary network host. If discovery fails, check the function name, project ID, port, emulator output and seed step. The CLI may download emulator binaries on first use.
 
+## Connect sign-in to a project
+
+Enable Phone and Google in Firebase Authentication. Register the iOS and Android apps with their final IDs. Put the values below in a local file such as `.env.dev.json`, which Git ignores, then run with `--dart-define=EMULATORS=false --dart-define-from-file=.env.dev.json`. Use a separate file per platform because the app IDs differ.
+
+| Define | Source |
+| --- | --- |
+| FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_SENDER_ID, FIREBASE_PROJECT_ID | The app's Firebase configuration. |
+| GOOGLE_CLIENT_ID | iOS OAuth client. Leave out on Android. |
+| GOOGLE_SERVER_CLIENT_ID | Web OAuth client. Required on Android. |
+
+On iOS replace the emulator URL scheme in Info.plist with the reversed iOS client ID, and upload an APNs key for silent phone verification. On Android register the SHA-1 and SHA-256 signing fingerprints. Start with Firebase test phone numbers. Real SMS needs the paid Blaze plan, so restrict SMS regions and set a budget alert first.
+
 ## Connected environments still to provision
 
 1. Approve the organization, unique bundle IDs, project owners, billing limits and region. Register Android and iOS separately in each isolated project. Restrict IAM and set alerts before writes.

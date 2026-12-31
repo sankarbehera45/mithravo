@@ -15,6 +15,8 @@ Treat the mobile binary as public. Guest discovery calls a narrow server endpoin
 
 Use [Firestore transactions](https://firebase.google.com/docs/firestore/manage-data/transactions) for sensitive changes. Clients never write permissions, bookings, prices, badges, review eligibility or payment state. Email verification cannot grant skills. Never trust an acquisition source for monetary decisions. Payment partner integration stays closed.
 
+The app shows a linked phone or Google account for convenience only. Every private command must verify the Firebase ID token and its phone claim on the server. The app never decides who may book.
+
 ## Privacy and incident checklist
 
 - Ask for one foreground fix only when requested. Offer a suggested locality for confirmation. Do not persist raw coordinates. Show approximate service distance, never travel guarantees.
