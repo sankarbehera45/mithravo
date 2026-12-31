@@ -43,7 +43,8 @@ for group, slug, numbers in [
     html = f'<!doctype html><meta charset="utf-8"><title>Mithravo | {group}</title><style>{styles}</style>'
     for number in numbers:
         source = next(docs.glob(f'{number:02d}-*.md'))
-        split = {1: 'Decisions recorded before implementation', 6: 'Planned private records'}
+        split = {1: 'Decisions recorded before implementation', 3: 'Evolution',
+                 6: 'Planned private records'}
         text = source.read_text()
         if number in split:
             text = text.replace('## ' + split[number], '\f# ' + split[number])

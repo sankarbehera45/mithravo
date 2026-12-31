@@ -7,10 +7,10 @@ The first slice uses a small inventory organized by destination. Paths identify 
 | Firestore path | Required data and ownership |
 | --- | --- |
 | categories/{category} | active boolean, model (scheduled), supported areas, configurable styles. Operator controlled. |
-| providers/{uid} | active, identityChecked, emailVerified booleans, approvedCategories array and displayName of actual performer. Private status, server managed. |
+| providers/{uid} | active, identityChecked, emailVerified booleans, approvedCategories array and displayName of actual performer. Optional reviewed about text, languages array and experienceYears. Private status, server managed. |
 | categories/{category}/areas/{area}/offers/{offer} | providerId, active, style, distanceM, travelLimitM, totalPaise including travel, durationMinutes, inclusions, exclusions, deliveryDays, starts array of eligible UTC millisecond starts. Server materialization, one document per package and area. |
 
-Index the offers collection on active ascending then distanceM ascending. Use document ID as a tie breaker. Cap reads per page and continue after the last examined offer. Exempt starts from indexing. Server checks the current provider before projecting name, package terms, approximate distance and first matching start. No UID, exact position, address, raw checks or unpublished history in the response. Page order is nearest first. A query does not hold inventory.
+Index the offers collection on active ascending then distanceM ascending. Use document ID as a tie breaker. Cap reads per page and continue after the last examined offer. Exempt starts from indexing. Server checks the current provider before projecting name, package terms, approximate distance and first matching start. The package ID is public, so never derive it from a provider UID outside local fixtures. No UID, exact position, address, raw checks or unpublished history in the response. Page order is nearest first. A query does not hold inventory.
 
 ## Planned private records
 

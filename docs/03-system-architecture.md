@@ -6,7 +6,8 @@
 2. A form holds a destination, radius, optional date, budget and portrait preferences. Editors return values through the Navigator. Back discards an unfinished edit. Screens own short-lived state and dispose controllers.
 3. The location adapter maps one foreground fix to a proposed area on the device. The visitor chooses where to look. No coordinate trail is necessary.
 4. A typed query crosses the network to a public Firebase HTTPS function. It validates input and reads private inventory. Only safe fields on eligible offers return. The server owns category activation, checks, travel and price. The results route handles progress, errors, empty results and retry separately.
-5. Booking will use authenticated server commands and immutable accepted terms. FCM alerts point back to authoritative state. They cannot transition a job.
+5. Opening a result calls offerDetails with the category, locality and package ID. The server repeats the eligibility checks and returns all upcoming starts. The tapped summary stays on screen while this loads, then the fresh terms replace it. A withdrawn package answers 410 and leaves the results list. A 404 means the endpoint itself is missing.
+6. Booking will use authenticated server commands and immutable accepted terms. FCM alerts point back to authoritative state. They cannot transition a job.
 
 ## Where code belongs
 
