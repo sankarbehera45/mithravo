@@ -44,8 +44,9 @@ void main() {
     final suffix = DateTime.now().millisecondsSinceEpoch % 100000000;
     final phone = '+9197${suffix.toString().padLeft(8, '0')}';
     await app.main();
-    await until(find.byTooltip('Account'));
-    await tester.tap(find.byTooltip('Account'));
+    final accountTab = find.widgetWithText(NavigationDestination, 'Account');
+    await until(accountTab);
+    await tester.tap(accountTab);
     await tester.pumpAndSettle();
     if (find.text('Sign out').evaluate().isNotEmpty) await tap('Sign out');
     await until(find.text('Mobile number'));
@@ -71,19 +72,19 @@ void main() {
     await tap('Telugu');
     await type(Answer.experienceYears, '4');
     await tap('Gachibowli');
-    await type(Answer.travelLimitKm, '5');
-    await tap('Save and continue');
+    await tap('5 km');
+    await tap('Continue');
     await until(find.text('Step 2 of 3'));
     await tap('Solo');
     await type(Answer.totalRupees, '1800');
-    await type(Answer.durationMinutes, '45');
-    await type(Answer.deliveryDays, '3');
+    await tap('45 min');
+    await tap('3 days');
     await type(Answer.inclusions, '12 edited portraits');
     await type(Answer.exclusions, 'Prints');
-    await tap('Save and continue');
+    await tap('Continue');
     await until(find.text('Step 3 of 3'));
     await until(find.textContaining('Add Google to confirm'));
-    await tap('Save and finish later');
+    await tap('Save and exit');
 
     // Leaving and coming back must find the same draft on the server.
     await tap('Offer your services');

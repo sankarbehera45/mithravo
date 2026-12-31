@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/feedback.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../domain/application.dart';
 import '../view_models/application_view_model.dart';
 import 'application_steps.dart';
@@ -33,6 +34,7 @@ class ApplicationPage extends StatefulWidget {
 class _ApplicationPageState extends State<ApplicationPage> {
   late final _model = ApplicationViewModel(widget.gateway);
   final _scroll = ScrollController();
+  bool _reminded = false;
 
   @override
   void initState() {
@@ -55,6 +57,27 @@ class _ApplicationPageState extends State<ApplicationPage> {
     final before = _model.step;
     await _model.next();
     if (mounted && _model.step != before) _toTop();
+  }
+
+  /// Sends when ready. Otherwise shows the person what is still needed.
+  Future<void> _send() async {
+    if (_model.canSubmit) {
+      await _model.submit();
+      if (mounted && _model.state == ApplicationState.submitted) _toTop();
+      return;
+    }
+    setState(() => _reminded = true);
+    final end = _scroll.position.maxScrollExtent;
+    final duration = motion(context, const Duration(milliseconds: 350));
+    if (duration == Duration.zero) {
+      _scroll.jumpTo(end);
+    } else {
+      await _scroll.animateTo(
+        end,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   Future<void> _saveAndClose() async {
@@ -103,16 +126,41 @@ class _ApplicationPageState extends State<ApplicationPage> {
         if (!popped && !_model.busy) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Offer your services')),
+        appBar: AppBar(
+          title: Text(_editing ? _model.step.title : 'Offer your services'),
+        ),
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: Space.column),
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.all(Space.edge),
-                child: _body(),
+              child: Column(
+                children: [
+                  if (_editing)
+                    _Progress(
+                      _model.step,
+                      onExit: _model.busy ? null : _saveAndClose,
+                    ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.all(Space.edge),
+                      child: Smooth(
+                        child: KeyedSubtree(
+                          key: ValueKey((
+                            _model.loaded,
+                            _model.state == ApplicationState.submitted,
+                            _model.step,
+                          )),
+                          child: _body(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_editing) _actions(),
+                ],
               ),
             ),
           ),
@@ -120,6 +168,67 @@ class _ApplicationPageState extends State<ApplicationPage> {
       ),
     ),
   );
+
+  /// Stays above the keyboard, so the way forward is always in view.
+  Widget _actions() {
+    final last = _model.step == ApplicationStep.review;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Brand.paper,
+        border: Border(top: BorderSide(color: Brand.rule)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.edge,
+          vertical: Space.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _error(),
+            if (last && _reminded && !_model.canSubmit && !_model.busy)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _model.phoneVerified && _model.emailVerified
+                        ? 'Tick all three statements to send.'
+                        : 'Finish verifying your account to send.',
+                    style: const TextStyle(color: Brand.error),
+                  ),
+                ),
+              ),
+            PrimaryAction(
+              _model.busy
+                  ? 'Please wait…'
+                  : last
+                  ? 'Send for review'
+                  : 'Continue',
+              onPressed: last
+                  ? (_model.busy ? null : _send)
+                  : (_model.busy ? null : _next),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _error() => switch (_model.issue) {
+    final issue? => Padding(
+      padding: const EdgeInsets.only(bottom: Space.md),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          _message(issue),
+          style: const TextStyle(color: Brand.error),
+        ),
+      ),
+    ),
+    null => const SizedBox.shrink(),
+  };
 
   Widget _body() {
     if (!_model.loaded) {
@@ -140,86 +249,83 @@ class _ApplicationPageState extends State<ApplicationPage> {
         onTap: retry ? _model.load : () => Navigator.pop(context),
       );
     }
-    final type = Theme.of(context).textTheme;
-    final error = switch (_model.issue) {
-      final issue? => Padding(
-        padding: const EdgeInsets.only(bottom: Space.md),
-        child: Semantics(
-          liveRegion: true,
-          child: Text(
-            _message(issue),
-            style: const TextStyle(color: Brand.error),
-          ),
-        ),
-      ),
-      null => const SizedBox.shrink(),
-    };
-    if (!_editing) {
-      final approved = _model.state == ApplicationState.approved;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              approved ? 'You’re approved' : 'Sent for review',
-              style: type.titleLarge,
-            ),
-          ),
-          const SizedBox(height: Space.sm),
-          Text(
-            approved
-                ? 'Your profile has passed review.'
-                : 'Customers can’t see your profile yet. We need to check your '
-                      'identity and sample work before it can go live.',
-          ),
-          const SizedBox(height: Space.xl),
-          ApplicationSummary(_model),
-          if (!approved) ...[
-            error,
-            TextButton(
-              onPressed: _model.busy ? null : _model.withdraw,
-              child: const Text('Take back and make changes'),
-            ),
-          ],
-        ],
-      );
+    if (_editing) {
+      return switch (_model.step) {
+        ApplicationStep.profile => ProfileStep(_model),
+        ApplicationStep.package => PackageStep(_model),
+        ApplicationStep.review => ReviewStep(_model),
+      };
     }
-    final last = _model.step == ApplicationStep.review;
+    final approved = _model.state == ApplicationState.approved;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Step ${_model.step.index + 1} of ${ApplicationStep.values.length}',
-        ),
-        Semantics(
-          header: true,
-          child: Text(_model.step.title, style: type.titleLarge),
-        ),
-        const SizedBox(height: Space.lg),
-        switch (_model.step) {
-          ApplicationStep.profile => ProfileStep(_model),
-          ApplicationStep.package => PackageStep(_model),
-          ApplicationStep.review => ReviewStep(_model),
-        },
-        const SizedBox(height: Space.lg),
-        error,
-        PrimaryAction(
-          _model.busy
-              ? 'Please wait…'
-              : last
-              ? 'Send for review'
-              : 'Save and continue',
-          onPressed: last
-              ? (_model.canSubmit ? _model.submit : null)
-              : (_model.busy ? null : _next),
-        ),
-        TextButton(
-          onPressed: _model.busy ? null : _saveAndClose,
-          child: const Text('Save and finish later'),
-        ),
+        ReviewStatus(approved: approved),
+        const SizedBox(height: Space.xl),
+        ApplicationSummary(_model),
+        if (!approved) ...[
+          _error(),
+          TextButton(
+            onPressed: _model.busy ? null : _model.withdraw,
+            child: const Text('Take back and make changes'),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress(this.step, {required this.onExit});
+  final ApplicationStep step;
+  final VoidCallback? onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = ApplicationStep.values.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.edge,
+        Space.xs,
+        Space.edge,
+        Space.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text('Step ${step.index + 1} of $total'),
+                ),
+                TextButton(
+                  onPressed: onExit,
+                  child: const Text('Save and exit'),
+                ),
+              ],
+            ),
+          ),
+          ExcludeSemantics(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: (step.index + 1) / total),
+              duration: motion(context, const Duration(milliseconds: 350)),
+              curve: Curves.easeOutCubic,
+              builder: (_, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                color: Brand.teal,
+                backgroundColor: Brand.rule,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/brand.dart';
+import 'motion.dart';
 
 class Notice extends StatelessWidget {
   const Notice({
@@ -47,23 +48,52 @@ class LoadingRows extends StatelessWidget {
     liveRegion: true,
     label: label,
     excludeSemantics: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const LinearProgressIndicator(),
-        for (var i = 0; i < 3; i++) ...[
-          const SizedBox(height: Space.xl),
-          for (final fraction in [.55, .9, .7])
-            FractionallySizedBox(
-              widthFactor: fraction,
-              child: Container(
-                height: Space.lg,
-                color: Brand.rule,
-                margin: const EdgeInsets.only(bottom: Space.sm),
+    child: Pulse(
+      child: Column(
+        children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xxl),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _Bone(width: 48, height: 48, radius: 24),
+                  const SizedBox(width: Space.lg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final fraction in [.5, .9, .7])
+                          FractionallySizedBox(
+                            widthFactor: fraction,
+                            child: const _Bone(height: Space.lg),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
-      ],
+      ),
+    ),
+  );
+}
+
+class _Bone extends StatelessWidget {
+  const _Bone({this.width, required this.height, this.radius = Space.xs});
+  final double? width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: height,
+    margin: const EdgeInsets.only(bottom: Space.sm),
+    decoration: BoxDecoration(
+      color: Brand.rule,
+      borderRadius: BorderRadius.circular(radius),
     ),
   );
 }

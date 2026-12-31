@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/brand.dart';
@@ -111,7 +112,10 @@ class Choices<T> extends StatelessWidget {
         ChoiceChip(
           label: Text(label(value)),
           selected: value == selected,
-          onSelected: (_) => onChanged(value),
+          onSelected: (_) {
+            if (value != selected) HapticFeedback.selectionClick();
+            onChanged(value);
+          },
         ),
     ],
   );
@@ -150,3 +154,76 @@ Future<T?> editor<T>(BuildContext context, String title, Widget body) =>
         ),
       ),
     );
+
+/// Initials stand in for a photo until approved pictures exist.
+class Avatar extends StatelessWidget {
+  const Avatar(this.name, {super.key, this.size = 48});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = name.trim().split(RegExp(r'\s+'));
+    final initials = words
+        .where((word) => word.isNotEmpty)
+        .take(2)
+        .map((word) => word.characters.first.toUpperCase())
+        .join();
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: Brand.wash,
+          shape: BoxShape.circle,
+        ),
+        child: initials.isEmpty
+            ? Icon(Icons.person_outline, color: Brand.deep, size: size / 2)
+            : Text(
+                initials,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  color: Brand.deep,
+                  fontSize: size * .38,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// One fact with a symbol, a short label and its value.
+class Fact extends StatelessWidget {
+  const Fact(this.icon, this.label, this.value, {super.key});
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: Space.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: Brand.teal),
+            const SizedBox(width: Space.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: type.bodyMedium),
+                  Text(value, style: type.bodyLarge),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/brand.dart';
+import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/feedback.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../domain/search.dart';
 import '../view_models/details_view_model.dart';
 
@@ -108,22 +110,39 @@ class _DetailsState extends State<Details> {
                           _Heading(offer, widget.criteria),
                           if (details != null) _About(details),
                           const _Rule(),
-                          if (details != null)
-                            _Openings(details.openings)
-                          else if (_model.issue case final issue?)
-                            _problem(issue)
-                          else
-                            const LoadingRows(label: 'Loading session times'),
+                          Smooth(
+                            child: KeyedSubtree(
+                              key: ValueKey((details != null, _model.issue)),
+                              child: details != null
+                                  ? _Openings(details.openings)
+                                  : switch (_model.issue) {
+                                      final issue? => _problem(issue),
+                                      null => const LoadingRows(
+                                        label: 'Loading session times',
+                                      ),
+                                    },
+                            ),
+                          ),
                           const _Rule(),
-                          _Fact('What you get', offer.inclusions),
-                          _Fact(
+                          Fact(
+                            Icons.photo_library_outlined,
+                            'What you get',
+                            offer.inclusions,
+                          ),
+                          Fact(
+                            Icons.schedule,
                             'Delivery',
                             'Within ${offer.deliveryDays} '
                                 '${offer.deliveryDays == 1 ? 'day' : 'days'} '
                                 'of the session',
                           ),
-                          _Fact('Not included', offer.exclusions),
-                          const _Fact(
+                          Fact(
+                            Icons.remove_circle_outline,
+                            'Not included',
+                            offer.exclusions,
+                          ),
+                          const Fact(
+                            Icons.payments_outlined,
                             'Payment',
                             'Travel is included. Pay the photographer directly.',
                           ),
@@ -161,6 +180,8 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Avatar(offer.name, size: 64),
+        const SizedBox(height: Space.md),
         Semantics(
           header: true,
           child: Text(offer.name, style: type.headlineLarge),
@@ -225,7 +246,7 @@ class _Openings extends StatelessWidget {
       days.putIfAbsent(sessionDay(start), () => []).add(sessionTime(start));
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           header: true,
@@ -237,6 +258,7 @@ class _Openings extends StatelessWidget {
             padding: const EdgeInsets.only(top: Space.md),
             child: MergeSemantics(
               child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
                 spacing: Space.lg,
                 children: [
                   Text(day, style: type.bodyLarge),
@@ -253,24 +275,4 @@ class _Openings extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.lg),
-    child: MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.titleMedium),
-          Text(value, style: Theme.of(context).textTheme.bodyLarge),
-        ],
-      ),
-    ),
-  );
 }

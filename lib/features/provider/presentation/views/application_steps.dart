@@ -29,6 +29,7 @@ class ProfileStep extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const _Intro('Customers see this before they choose a photographer.'),
       _Group(
         'Are you signing up as',
         Choices<ProviderKind>(
@@ -82,10 +83,12 @@ class ProfileStep extends StatelessWidget {
         ),
         error: model.error(Answer.area),
       ),
-      _Entry.number(
+      _NumberChoices(
         model,
         Answer.travelLimitKm,
-        'Furthest you’ll travel, in km',
+        'Furthest you’ll travel',
+        const [3, 5, 10, 15, 25, 50],
+        (km) => '$km km',
       ),
     ],
   );
@@ -99,6 +102,7 @@ class PackageStep extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const _Intro('Start with one session you’d be happy to do often.'),
       _Group(
         'Portrait style',
         Choices<String?>(
@@ -116,8 +120,21 @@ class PackageStep extends StatelessWidget {
         prefix: '₹ ',
         help: 'Include your travel. This is all the customer pays.',
       ),
-      _Entry.number(model, Answer.durationMinutes, 'Session length in minutes'),
-      _Entry.number(model, Answer.deliveryDays, 'Days to deliver the photos'),
+      _NumberChoices(model, Answer.durationMinutes, 'Session length', const [
+        30,
+        45,
+        60,
+        90,
+        120,
+      ], (minutes) => '$minutes min'),
+      _NumberChoices(model, Answer.deliveryDays, 'Photos ready within', const [
+        1,
+        2,
+        3,
+        5,
+        7,
+        14,
+      ], (days) => days == 1 ? '1 day' : '$days days'),
       _Entry(
         model,
         Answer.inclusions,
@@ -146,6 +163,7 @@ class ReviewStep extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const _Intro('Check that everything looks right.'),
       ApplicationSummary(model, onEdit: model.edit),
       if (!model.phoneVerified || !model.emailVerified) ...[
         Text(
@@ -160,9 +178,7 @@ class ReviewStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.sm),
-        const Text(
-          'Choose “Save and finish later” to do this from your account.',
-        ),
+        const Text('Choose “Save and exit” to do this from your account.'),
         const SizedBox(height: Space.lg),
       ],
       for (final consent in Consent.values)
@@ -182,62 +198,206 @@ class ApplicationSummary extends StatelessWidget {
   final ApplicationViewModel model;
   final ValueChanged<ApplicationStep>? onEdit;
 
+  Widget _edit(String label, ApplicationStep step) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton(
+      onPressed: model.busy ? null : () => onEdit!(step),
+      child: Text(label),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final draft = model.draft;
     final type = Theme.of(context).textTheme;
     final years = draft.experienceYears;
-    Widget section(String title, ApplicationStep step, List<String> lines) =>
-        Padding(
-          padding: const EdgeInsets.only(bottom: Space.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: type.titleMedium),
-              for (final line in lines)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.xs),
-                  child: Text(line, style: type.bodyLarge),
-                ),
-              if (onEdit case final edit?)
-                TextButton(
-                  onPressed: model.busy ? null : () => edit(step),
-                  child: Text(
-                    step == ApplicationStep.profile
-                        ? 'Edit profile'
-                        : 'Edit package',
-                  ),
-                )
-              else
-                const SizedBox(height: Space.lg),
-              const Divider(),
-            ],
-          ),
-        );
+    final days = draft.deliveryDays;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        section(draft.performerName, ApplicationStep.profile, [
-          if (draft.businessName.isNotEmpty) draft.businessName,
-          draft.about,
-          'Speaks ${draft.languages.join(', ')}',
-          '$years ${years == 1 ? 'year' : 'years'} of experience',
-          'Travels up to ${draft.travelLimitKm} km '
-              'from ${draft.area?.label ?? ''}',
-        ]),
-        section(
-          '${photography.styles[draft.style] ?? draft.style} portraits · '
-          '${price(draft.totalPaise ?? 0)}',
-          ApplicationStep.package,
-          [
-            '${draft.durationMinutes} min, photos within '
-                '${draft.deliveryDays} '
-                '${draft.deliveryDays == 1 ? 'day' : 'days'}',
-            draft.inclusions,
-            'Not included: ${draft.exclusions}',
+        Row(
+          children: [
+            Avatar(draft.performerName, size: 56),
+            const SizedBox(width: Space.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(draft.performerName, style: type.titleLarge),
+                  if (draft.businessName.isNotEmpty) Text(draft.businessName),
+                ],
+              ),
+            ),
           ],
         ),
+        const SizedBox(height: Space.lg),
+        Text(draft.about, style: type.bodyLarge),
+        const SizedBox(height: Space.lg),
+        Fact(Icons.translate, 'Languages', draft.languages.join(', ')),
+        Fact(
+          Icons.workspace_premium_outlined,
+          'Experience',
+          '$years ${years == 1 ? 'year' : 'years'}',
+        ),
+        Fact(
+          Icons.location_on_outlined,
+          'Works from ${draft.area?.label ?? ''}',
+          'Travels up to ${draft.travelLimitKm} km',
+        ),
+        if (onEdit != null) _edit('Edit profile', ApplicationStep.profile),
+        const Padding(
+          padding: EdgeInsets.only(top: Space.sm, bottom: Space.edge),
+          child: Divider(),
+        ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Space.md,
+          children: [
+            Text(
+              '${photography.styles[draft.style] ?? draft.style} portraits',
+              style: type.titleLarge,
+            ),
+            Text(
+              price(draft.totalPaise ?? 0),
+              style: type.titleLarge?.copyWith(color: Brand.teal),
+            ),
+          ],
+        ),
+        Text('${draft.durationMinutes} min · Travel included'),
+        const SizedBox(height: Space.lg),
+        Fact(Icons.photo_library_outlined, 'Customer gets', draft.inclusions),
+        Fact(
+          Icons.schedule,
+          'Photos ready',
+          'Within $days ${days == 1 ? 'day' : 'days'}',
+        ),
+        Fact(Icons.remove_circle_outline, 'Not included', draft.exclusions),
+        if (onEdit != null) _edit('Edit package', ApplicationStep.package),
+        const Padding(
+          padding: EdgeInsets.only(top: Space.sm, bottom: Space.lg),
+          child: Divider(),
+        ),
       ],
+    );
+  }
+}
+
+/// Shows what has happened and what comes next, without promising a date.
+class ReviewStatus extends StatelessWidget {
+  const ReviewStatus({super.key, required this.approved});
+  final bool approved;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(Space.edge),
+      decoration: const BoxDecoration(
+        color: Brand.wash,
+        borderRadius: BorderRadius.all(Radius.circular(Space.radius)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(
+              approved ? 'You’re approved' : 'Sent for review',
+              style: type.titleLarge,
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          Text(
+            approved
+                ? 'Your profile has passed review.'
+                : 'Customers can’t see your profile yet.',
+            style: type.bodyLarge,
+          ),
+          const SizedBox(height: Space.lg),
+          const _Stage(Icons.check_circle, 'You sent your application'),
+          _Stage(
+            approved ? Icons.check_circle : Icons.pending_outlined,
+            approved
+                ? 'Identity and sample work checked'
+                : 'Next: we check your identity and sample work',
+          ),
+          if (!approved)
+            const _Stage(
+              Icons.radio_button_unchecked,
+              'Then: your profile can go live',
+              muted: true,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stage extends StatelessWidget {
+  const _Stage(this.icon, this.label, {this.muted = false});
+  final IconData icon;
+  final String label;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.sm),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: muted ? Brand.muted : Brand.teal),
+        const SizedBox(width: Space.md),
+        Expanded(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: muted ? Brand.muted : Brand.ink),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.xl),
+    child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+  );
+}
+
+/// Common amounts to tap. An unusual amount saved earlier stays available.
+class _NumberChoices extends StatelessWidget {
+  const _NumberChoices(
+    this.model,
+    this.answer,
+    this.title,
+    this.common,
+    this.label,
+  );
+  final ApplicationViewModel model;
+  final Answer answer;
+  final String title;
+  final List<int> common;
+  final String Function(int) label;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = model.choice<int>(answer);
+    return _Group(
+      title,
+      Choices<int?>(
+        values: {...common, ?selected}.toList()..sort(),
+        selected: selected,
+        label: (value) => label(value!),
+        onChanged: (value) => model.set(answer, value),
+      ),
+      error: model.error(answer),
     );
   }
 }

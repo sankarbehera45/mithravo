@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/brand.dart';
 import '../features/account/domain/account.dart';
+import '../features/account/presentation/views/account_page.dart';
 import '../features/discovery/domain/search.dart';
 import '../features/discovery/presentation/views/discovery.dart';
-import '../features/provider/domain/application.dart';
 import '../features/location/domain/locality.dart';
+import '../features/provider/domain/application.dart';
+import 'home.dart';
 
 class Mithravo extends StatelessWidget {
   const Mithravo({
@@ -31,12 +33,15 @@ class Mithravo extends StatelessWidget {
     title: 'Mithravo',
     debugShowCheckedModeBanner: false,
     theme: Brand.light,
-    home: Discovery(
-      search: search,
-      locator: locator,
-      account: account,
-      applications: applications,
-      local: local,
-    ),
+    home: switch (account) {
+      null => _explore,
+      final account => Home(
+        explore: _explore,
+        account: AccountPage(account, applications: applications, local: local),
+      ),
+    },
   );
+
+  Widget get _explore =>
+      Discovery(search: search, locator: locator, local: local);
 }

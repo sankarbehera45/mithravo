@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/brand.dart';
 import '../../../../core/widgets/controls.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../../provider/domain/application.dart';
 import '../../../provider/presentation/views/application_page.dart';
 import '../../domain/account.dart';
@@ -60,7 +61,16 @@ class _AccountPageState extends State<AccountPage> {
     PhoneForm(widget.account),
     const Padding(
       padding: EdgeInsets.symmetric(vertical: Space.xl),
-      child: Divider(),
+      child: Row(
+        children: [
+          Expanded(child: Divider()),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: Space.lg),
+            child: Text('or'),
+          ),
+          Expanded(child: Divider()),
+        ],
+      ),
     ),
     OutlinedButton(
       style: OutlinedButton.styleFrom(
@@ -79,9 +89,20 @@ class _AccountPageState extends State<AccountPage> {
   ];
 
   List<Widget> _signedIn(TextTheme type, Member member) => [
-    Semantics(
-      header: true,
-      child: Text(member.name ?? 'You’re signed in', style: type.titleLarge),
+    Row(
+      children: [
+        Avatar(member.name ?? '', size: 56),
+        const SizedBox(width: Space.lg),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              member.name ?? 'You’re signed in',
+              style: type.titleLarge,
+            ),
+          ),
+        ),
+      ],
     ),
     const SizedBox(height: Space.lg),
     if (member.phone case final phone?)
@@ -149,12 +170,18 @@ class _AccountPageState extends State<AccountPage> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: Space.sm),
+                      const SizedBox(height: Space.lg),
                     ],
-                    if (_model.member case final member?)
-                      ..._signedIn(type, member)
-                    else
-                      ..._signedOut(type),
+                    Smooth(
+                      child: Column(
+                        key: ValueKey(_model.member != null),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: switch (_model.member) {
+                          final member? => _signedIn(type, member),
+                          null => _signedOut(type),
+                        },
+                      ),
+                    ),
                     if (_model.error case final error?) ...[
                       const SizedBox(height: Space.md),
                       Semantics(

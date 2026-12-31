@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
@@ -54,8 +55,9 @@ void main() {
     }
 
     await app.main();
-    await until(find.byTooltip('Account'));
-    await tester.tap(find.byTooltip('Account'));
+    final accountTab = find.widgetWithText(NavigationDestination, 'Account');
+    await until(accountTab);
+    await tester.tap(accountTab);
     await tester.pumpAndSettle();
     // The simulator keychain can hold a session from an earlier run.
     if (find.text('Sign out').evaluate().isNotEmpty) await tap('Sign out');
@@ -70,7 +72,8 @@ void main() {
     await tap('Sign out');
     await verifyPhone();
     expect(find.text('visitor@example.com'), findsOneWidget);
-    await tap('Sign out');
+    // The local Google visitor can belong to one account, so free it to rerun.
+    await FirebaseAuth.instance.currentUser!.delete();
     await until(find.text('Mobile number'));
   });
 }

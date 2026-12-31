@@ -173,10 +173,10 @@ void main() {
     await model.next();
     expect(model.step, ApplicationStep.package);
     expect((model.dirty, gateway.draft.performerName), (false, 'Meera K'));
-    model.set(Answer.durationMinutes, '5');
+    model.set(Answer.durationMinutes, 5);
     expect(await model.save(), isFalse);
     expect(model.error(Answer.durationMinutes), isNotNull);
-    model.set(Answer.durationMinutes, '');
+    model.set(Answer.durationMinutes, null);
     expect(await model.save(), isTrue);
     expect(gateway.draft.durationMinutes, isNull);
   });
@@ -187,7 +187,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final gateway = _Gateway();
     await _open(tester, gateway);
-    await _tap(tester, 'Save and continue');
+    await _tap(tester, 'Continue');
     expect(find.text('Enter the photographer’s name.'), findsOneWidget);
     expect(gateway.saves, 0);
     await _tap(tester, 'Business');
@@ -197,22 +197,23 @@ void main() {
     await _tap(tester, 'Telugu');
     await _type(tester, Answer.experienceYears, '1');
     await _tap(tester, 'Gachibowli');
-    await _type(tester, Answer.travelLimitKm, '5');
+    await _tap(tester, '5 km');
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
-    await _tap(tester, 'Save and continue');
+    await _tap(tester, 'Continue');
     expect(find.text('Step 2 of 3'), findsOneWidget);
     await _tap(tester, 'Solo');
     await _type(tester, Answer.totalRupees, '1800');
-    await _type(tester, Answer.durationMinutes, '45');
-    await _type(tester, Answer.deliveryDays, '3');
+    await _tap(tester, '45 min');
+    await _tap(tester, '3 days');
     await _type(tester, Answer.inclusions, '12 edited portraits');
     await _type(tester, Answer.exclusions, 'Prints');
-    await _tap(tester, 'Save and continue');
-    expect(find.text('Solo portraits · ₹1,800'), findsOneWidget);
+    await _tap(tester, 'Continue');
+    expect(find.text('Solo portraits'), findsOneWidget);
     expect(find.text('Lake Studio'), findsOneWidget);
     await _tap(tester, 'Send for review');
     expect(gateway.state, ApplicationState.draft);
+    expect(find.textContaining('Tick all three'), findsOneWidget);
     for (final consent in Consent.values) {
       await _tap(tester, consent.statement);
     }
@@ -234,15 +235,15 @@ void main() {
       ..draft = _complete
       ..verified = false;
     await _open(tester, gateway);
-    await _tap(tester, 'Save and continue');
-    await _tap(tester, 'Save and continue');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue');
     expect(find.textContaining('Add Google to confirm'), findsOneWidget);
     for (final consent in Consent.values) {
       await _tap(tester, consent.statement);
     }
     await _tap(tester, 'Send for review');
     expect(gateway.state, ApplicationState.draft);
-    await _tap(tester, 'Save and finish later');
+    await _tap(tester, 'Save and exit');
     expect(find.text('Open'), findsOneWidget);
   });
 
@@ -251,7 +252,7 @@ void main() {
   ) async {
     final gateway = _Gateway()..draft = _complete;
     await _open(tester, gateway);
-    await _tap(tester, 'Save and continue');
+    await _tap(tester, 'Continue');
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Step 1 of 3'), findsOneWidget);
@@ -282,8 +283,8 @@ void main() {
     await _open(tester, gateway);
     gateway.issue = null;
     await _tap(tester, 'Try again');
-    await _tap(tester, 'Save and continue');
-    await _tap(tester, 'Save and continue');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue');
     await tester.ensureVisible(find.text('Send for review'));
     expect(tester.takeException(), isNull);
   });

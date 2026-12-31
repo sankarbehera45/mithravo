@@ -2,7 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/brand.dart';
+import '../../../../core/widgets/controls.dart';
 import '../../../../core/widgets/feedback.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../domain/search.dart';
 import '../view_models/results_view_model.dart';
 import 'details.dart';
@@ -155,16 +157,30 @@ class _ResultsState extends State<Results> {
                           ),
                         ),
                         const Divider(),
-                        const SizedBox(height: Space.edge),
                       ],
                     );
                   }
-                  if (index > _model.items.length) return _footer();
+                  if (index > _model.items.length) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: Space.edge),
+                      child: Smooth(
+                        child: KeyedSubtree(
+                          key: ValueKey((_model.loading, _model.issue)),
+                          child: _footer(),
+                        ),
+                      ),
+                    );
+                  }
                   final item = _model.items[index - 1];
-                  return _Package(
-                    item,
-                    filters.service.styles[item.style] ?? item.style,
-                    onTap: () => _open(item),
+                  return Column(
+                    children: [
+                      _Package(
+                        item,
+                        filters.service.styles[item.style] ?? item.style,
+                        onTap: () => _open(item),
+                      ),
+                      const Divider(),
+                    ],
                   );
                 },
               ),
@@ -185,45 +201,68 @@ class _Package extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: Space.md,
-          children: [
-            Text(offer.name, style: type.titleLarge),
-            Text(
-              price(offer.totalPaise),
-              style: type.titleLarge?.copyWith(color: Brand.teal),
-            ),
-          ],
-        ),
-        Text(
-          '$style · ${offer.durationMinutes} min · About ${(offer.distanceM / 1000).toStringAsFixed(1)} km away',
-        ),
-        const SizedBox(height: Space.md),
-        Text(
-          '${sessionDay(offer.nextStart)} · ${sessionTime(offer.nextStart)} IST',
-          style: type.titleMedium,
-        ),
-        const SizedBox(height: Space.xs),
-        Text(offer.inclusions, style: type.bodyLarge),
-        Text('Travel included · Delivery in ${offer.deliveryDays} days'),
-        Text('Not included: ${offer.exclusions}'),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: onTap,
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(Icons.arrow_forward),
-            label: Text('See ${offer.name}’s times'),
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.edge),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Avatar(offer.name),
+              const SizedBox(width: Space.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: Space.md,
+                        children: [
+                          Text(offer.name, style: type.titleMedium),
+                          Text(
+                            price(offer.totalPaise),
+                            style: type.titleMedium?.copyWith(
+                              color: Brand.teal,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '$style · ${offer.durationMinutes} min · '
+                      '${(offer.distanceM / 1000).toStringAsFixed(1)} km away',
+                    ),
+                    const SizedBox(height: Space.sm),
+                    Text(offer.inclusions, style: type.bodyLarge),
+                    const SizedBox(height: Space.sm),
+                    Text(
+                      'Next: ${sessionDay(offer.nextStart)}, '
+                      '${sessionTime(offer.nextStart)} IST',
+                      style: type.bodyMedium?.copyWith(
+                        color: Brand.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: Space.md),
+                    Text(
+                      'See ${offer.name}’s times',
+                      style: type.labelLarge?.copyWith(
+                        color: Brand.teal,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: Space.sm),
-        const Divider(),
-        const SizedBox(height: Space.edge),
-      ],
+      ),
     );
   }
 }

@@ -35,8 +35,9 @@ void main() {
     }
 
     await app.main();
-    await until(find.byTooltip('Account'));
-    await tester.tap(find.byTooltip('Account'));
+    final accountTab = find.widgetWithText(NavigationDestination, 'Account');
+    await until(accountTab);
+    await tester.tap(accountTab);
     await tester.pumpAndSettle();
     expect(find.textContaining('Local test accounts'), findsNothing);
     if (find.text('Sign out').evaluate().isNotEmpty) await tap('Sign out');

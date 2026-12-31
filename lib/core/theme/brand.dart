@@ -99,14 +99,35 @@ abstract final class Brand {
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(borderRadius: radius),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: muted),
+        ),
         contentPadding: EdgeInsets.all(Space.lg),
       ),
       chipTheme: ChipThemeData(
-        selectedColor: wash,
-        backgroundColor: paper,
+        selectedColor: teal,
+        backgroundColor: Colors.white,
+        // A tick would change the width and make the other chips jump.
+        showCheckmark: false,
         shape: const StadiumBorder(),
-        side: const BorderSide(color: muted),
-        labelStyle: text.labelLarge!.copyWith(fontSize: 15, color: ink),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected) ? teal : rule,
+            width: 1.5,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.md,
+        ),
+        labelStyle: text.labelLarge!.copyWith(
+          fontSize: 15,
+          color: WidgetStateColor.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? Colors.white : ink,
+          ),
+        ),
       ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: paper,
