@@ -1,0 +1,26 @@
+# 04  UI and interaction
+
+## Identity
+
+Mithravo is the working name. A small custom M and a Hyderabad lake and bridge skyline anchor the search in its city. The scene is drawn locally, separate from portfolio evidence. A dark teal masthead frames a short question or title. Warm paper and ink carry the form. Rust highlights the sun and selected details. Keep actions in teal. Use a single continuous form with rules between decisions.
+
+| Token | Application |
+| --- | --- |
+| Deep teal #103C3C, action #00665B | Masthead, active controls and primary action. White foreground. |
+| Paper #FFFCF6, surface #FFFFFF | Page and editor backgrounds. |
+| Ink #152F30, muted #486261 | Headings, values and secondary explanations. |
+| Brick #A13F25, gold #FFBB70 | Secondary emphasis and illustration. Gold stays off light text. |
+| Success #176747, warning #885000, error #AC3038 | Always pair with a message or symbol. |
+| Type | Native sans. 32 title, 22 section, 18 selected value, 16 body, 14 supporting. Use weight before size. |
+| Space | 4, 8, 12, 16, 20, 24, 32 and 40 logical pixels. At least 48 for touch. |
+| Shape | 12 for inputs and buttons, 24 for sheet edges. Default to flat surfaces. |
+
+## Behaviour
+
+Use outlined Material icons with visible text or tooltips. Label every editable field, keep errors next to input and make progress understandable to screen readers. Use a filled primary button, text for secondary actions, chips for single choices and a slider plus steppers for exact distance. Use adaptive dialogs for dates or destructive confirmation. Use a scrollable, keyboard-aware bottom sheet for focused edits. Show quiet skeletons during search, explicit retry on connection errors and filter reset on zero matches.
+
+Keep the guest flow linear. Add themed labelled navigation for Discover, Bookings and Account when those destinations exist. Do not show empty tabs. Preserve focus order, platform back gestures, safe insets, scrolling, reduced motion and system font scaling. Use selection haptics sparingly. Check narrow portrait, landscape, tablet and 200% text. Verify contrast, touch size, spoken labels and that no meaning depends on colour alone.
+
+## Layout review
+
+The first screen identifies the service and city, then location, date, radius, total budget, style and one action. Location selection explains manual and optional device entry. Results show the chosen area, all-in price, approximate distance and terms. No fake inventory, ratings or badges. Later profile pages lead with consented work and a named provider, then exclusions, edits and delivery time above the request action.

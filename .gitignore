@@ -46,3 +46,28 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local services, credentials and signing
+.env
+.env.*
+!.env.example
+.firebase/
+firebase-debug*.log
+firebase-export-*/
+*-debug.log
+node_modules/
+google-services.json
+GoogleService-Info.plist
+firebase_options*.dart
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+*.key
+*.jks
+*.keystore
+key.properties
+__pycache__/
