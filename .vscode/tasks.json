@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start local services",
+      "type": "shell",
+      "command": "./tool/start_local.sh",
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": {
+        "pattern": { "regexp": "^(Local services failed to start)$", "message": 1, "kind": "file", "file": 1 },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^Starting local services$",
+          "endsPattern": "^Local services (ready|failed to start)$"
+        }
+      }
+    }
+  ]
+}

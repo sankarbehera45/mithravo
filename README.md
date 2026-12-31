@@ -19,6 +19,8 @@ export JAVA_HOME="$PWD/.dart_tool/mithravo-tools/jdk/Contents/Home"
 export PATH="$PWD/.dart_tool/mithravo-tools/node_modules/.bin:$JAVA_HOME/bin:$PATH"
 ```
 
+In VS Code, open Run and Debug, choose **Mithravo (local test data)**, pick an iPhone simulator and press F5. This starts and seeds the local services with `tool/start_local.sh` first. The other entry uses the real Firebase project for sign-in and needs `.env.ios.json`. To run by hand instead:
+
 1. Install dependencies and start the services in terminal one.
 
 ```sh

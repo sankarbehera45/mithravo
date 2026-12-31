@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Mithravo (local test data)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "preLaunchTask": "Start local services",
+      "env": { "BYPASS_PERMISSION_LOCATION_ALWAYS": "1" }
+    },
+    {
+      "name": "Mithravo (real Firebase sign-in, iPhone)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define-from-file=.env.ios.json"],
+      "env": { "BYPASS_PERMISSION_LOCATION_ALWAYS": "1" }
+    }
+  ]
+}
