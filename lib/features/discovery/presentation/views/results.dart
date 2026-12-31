@@ -8,6 +8,7 @@ import '../../../../core/widgets/motion.dart';
 import '../../domain/search.dart';
 import '../view_models/results_view_model.dart';
 import 'details.dart';
+import 'portrait.dart';
 
 enum SearchExit { reset }
 
@@ -121,44 +122,7 @@ class _ResultsState extends State<Results> {
                 itemCount: _model.items.length + 2,
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (widget.local)
-                          const Text(
-                            'Local test data · Fictional listings',
-                            style: TextStyle(
-                              color: Brand.warning,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        const SizedBox(height: Space.sm),
-                        Text(
-                          '${filters.area.label} · ${filters.radiusKm} km',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        Text(
-                          [
-                            if (filters.date case final date?)
-                              DateFormat('d MMM y', 'en_US').format(date),
-                            if (filters.budgetPaise case final budget?)
-                              'Up to ${price(budget)}',
-                            if (filters.style case final style?)
-                              filters.service.styles[style]!,
-                            'Nearest first',
-                          ].join(' · '),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.tune),
-                            label: const Text('Edit search'),
-                          ),
-                        ),
-                        const Divider(),
-                      ],
-                    );
+                    return _SearchSummary(filters, local: widget.local);
                   }
                   if (index > _model.items.length) {
                     return Padding(
@@ -177,6 +141,7 @@ class _ResultsState extends State<Results> {
                       _Package(
                         item,
                         filters.service.styles[item.style] ?? item.style,
+                        local: widget.local,
                         onTap: () => _open(item),
                       ),
                       const Divider(),
@@ -192,74 +157,170 @@ class _ResultsState extends State<Results> {
   }
 }
 
+class _SearchSummary extends StatelessWidget {
+  const _SearchSummary(this.filters, {required this.local});
+  final Criteria filters;
+  final bool local;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              filters.area.label,
+              style: type.headlineLarge?.copyWith(fontSize: 26),
+            ),
+            TextButton.icon(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.tune, size: 18),
+              label: const Text('Edit search'),
+            ),
+          ],
+        ),
+        Text(
+          [
+            'Within ${filters.radiusKm} km',
+            if (filters.date case final date?)
+              DateFormat('d MMM y', 'en_US').format(date)
+            else
+              'Any date',
+            if (filters.budgetPaise case final budget?)
+              'Up to ${price(budget)}',
+            if (filters.style case final style?) filters.service.styles[style]!,
+            'Nearest first',
+          ].join(' · '),
+        ),
+        const SizedBox(height: Space.md),
+        if (local) ...[
+          Text(
+            'Sample listings and photos',
+            style: type.bodyMedium?.copyWith(color: Brand.warning),
+          ),
+          const SizedBox(height: Space.sm),
+        ],
+        const Divider(),
+      ],
+    );
+  }
+}
+
 class _Package extends StatelessWidget {
-  const _Package(this.offer, this.style, {required this.onTap});
+  const _Package(
+    this.offer,
+    this.style, {
+    required this.local,
+    required this.onTap,
+  });
   final Offer offer;
   final String style;
+  final bool local;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
+    final photo = samplePhoto(offer, local);
+    final next = DateFormat(
+      'EEE, d MMM',
+      'en_US',
+    ).format(indiaTime(offer.nextStart));
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Space.sm,
+          children: [
+            Text(offer.name, style: type.titleLarge),
+            Text(
+              price(offer.totalPaise),
+              style: type.titleMedium?.copyWith(color: Brand.deep),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          '$style · ${offer.durationMinutes} min · ${(offer.distanceM / 1000).toStringAsFixed(1)} km',
+        ),
+        const SizedBox(height: Space.sm),
+        Text(
+          offer.inclusions,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: type.bodyMedium?.copyWith(color: Brand.ink),
+        ),
+        const SizedBox(height: Space.md),
+        Text(
+          '$next · ${sessionTime(offer.nextStart)} IST',
+          style: type.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: Space.sm),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                'See ${offer.name}’s times',
+                style: type.labelLarge?.copyWith(
+                  color: Brand.teal,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+            const Icon(
+              Icons.arrow_forward_rounded,
+              size: 18,
+              color: Brand.teal,
+            ),
+          ],
+        ),
+      ],
+    );
     return Semantics(
       button: true,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.edge),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Avatar(offer.name),
-              const SizedBox(width: Space.lg),
-              Expanded(
-                child: Column(
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final narrow =
+                  bounds.maxWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 19;
+              if (narrow) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: Space.md,
-                        children: [
-                          Text(offer.name, style: type.titleMedium),
-                          Text(
-                            price(offer.totalPaise),
-                            style: type.titleMedium?.copyWith(
-                              color: Brand.teal,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '$style · ${offer.durationMinutes} min · '
-                      '${(offer.distanceM / 1000).toStringAsFixed(1)} km away',
-                    ),
-                    const SizedBox(height: Space.sm),
-                    Text(offer.inclusions, style: type.bodyLarge),
-                    const SizedBox(height: Space.sm),
-                    Text(
-                      'Next: ${sessionDay(offer.nextStart)}, '
-                      '${sessionTime(offer.nextStart)} IST',
-                      style: type.bodyMedium?.copyWith(
-                        color: Brand.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: Space.md),
-                    Text(
-                      'See ${offer.name}’s times',
-                      style: type.labelLarge?.copyWith(
-                        color: Brand.teal,
-                        fontSize: 15,
-                      ),
-                    ),
+                    if (photo != null) ...[
+                      AspectRatio(aspectRatio: 1.6, child: Portrait(photo)),
+                      const SizedBox(height: Space.md),
+                    ],
+                    copy,
                   ],
-                ),
-              ),
-            ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (photo != null)
+                    SizedBox(
+                      width: bounds.maxWidth * .32,
+                      height: 166,
+                      child: Portrait(photo),
+                    )
+                  else
+                    Avatar(offer.name),
+                  const SizedBox(width: Space.lg),
+                  Expanded(child: copy),
+                ],
+              );
+            },
           ),
         ),
       ),

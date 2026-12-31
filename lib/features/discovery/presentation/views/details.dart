@@ -6,6 +6,7 @@ import '../../../../core/widgets/feedback.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../domain/search.dart';
 import '../view_models/details_view_model.dart';
+import 'portrait.dart';
 
 enum DetailsExit { withdrawn }
 
@@ -98,18 +99,20 @@ class _DetailsState extends State<Details> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (widget.local) ...[
-                            const Text(
-                              'Local test data · Fictional listing',
-                              style: TextStyle(
-                                color: Brand.warning,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Text(
+                              'Sample listing and photo',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: Brand.warning),
                             ),
                             const SizedBox(height: Space.sm),
                           ],
+                          if (samplePhoto(offer, widget.local)
+                              case final path?) ...[
+                            SessionCover(path),
+                            const SizedBox(height: Space.lg),
+                          ],
                           _Heading(offer, widget.criteria),
-                          if (details != null) _About(details),
-                          const _Rule(),
+                          const SizedBox(height: Space.edge),
                           Smooth(
                             child: KeyedSubtree(
                               key: ValueKey((details != null, _model.issue)),
@@ -123,10 +126,11 @@ class _DetailsState extends State<Details> {
                                     },
                             ),
                           ),
-                          const _Rule(),
+                          const SizedBox(height: Space.xl),
+                          _Section('Your package'),
                           Fact(
                             Icons.photo_library_outlined,
-                            'What you get',
+                            'Included',
                             offer.inclusions,
                           ),
                           Fact(
@@ -141,12 +145,16 @@ class _DetailsState extends State<Details> {
                             'Not included',
                             offer.exclusions,
                           ),
+                          if (details != null) _About(details),
+                          const _Rule(),
                           const Fact(
                             Icons.payments_outlined,
                             'Payment',
-                            'Travel is included. Pay the photographer directly.',
+                            'Pay the photographer directly. Travel is included in the total.',
                           ),
-                          const Text('Booking isn’t open in this build.'),
+                          const Text(
+                            'Booking isn’t open yet. You can still compare sessions.',
+                          ),
                         ],
                       ),
               ),
@@ -178,31 +186,47 @@ class _Heading extends StatelessWidget {
     final type = Theme.of(context).textTheme;
     final style = criteria.service.styles[offer.style] ?? offer.style;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Avatar(offer.name, size: 64),
-        const SizedBox(height: Space.md),
-        Semantics(
-          header: true,
-          child: Text(offer.name, style: type.headlineLarge),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.md,
+          runSpacing: Space.xs,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                offer.name,
+                style: type.headlineLarge?.copyWith(fontSize: 27),
+              ),
+            ),
+            Text(
+              '${price(offer.totalPaise)} total',
+              style: type.titleLarge?.copyWith(color: Brand.teal),
+            ),
+          ],
         ),
+        const SizedBox(height: Space.sm),
+        SessionSummary(offer, '$style portraits'),
         const SizedBox(height: Space.xs),
-        Text(
-          '$style portraits · ${offer.durationMinutes} min',
-          style: type.bodyLarge,
-        ),
-        Text(
-          'About ${(offer.distanceM / 1000).toStringAsFixed(1)} km '
-          'from ${criteria.area.label}',
-        ),
-        const SizedBox(height: Space.md),
-        Text(
-          '${price(offer.totalPaise)} total',
-          style: type.titleLarge?.copyWith(color: Brand.teal),
-        ),
+        Text('From ${criteria.area.label} · Travel included'),
       ],
     );
   }
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.title);
+  final String title;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.lg),
+    child: Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    ),
+  );
 }
 
 class _About extends StatelessWidget {
@@ -218,11 +242,13 @@ class _About extends StatelessWidget {
       if (details.languages.isNotEmpty)
         'Speaks ${details.languages.join(', ')}',
     ];
+    if (facts.isEmpty && details.about == null) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const _Rule(),
+        _Section('About ${details.offer.name}'),
         if (details.about case final about?) ...[
-          const SizedBox(height: Space.lg),
           Text(about, style: Theme.of(context).textTheme.bodyLarge),
         ],
         if (facts.isNotEmpty) ...[
@@ -245,34 +271,60 @@ class _Openings extends StatelessWidget {
     for (final start in openings) {
       days.putIfAbsent(sessionDay(start), () => []).add(sessionTime(start));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text('Open times', style: type.titleMedium),
-        ),
-        const Text('India time. Times can change until a booking is accepted.'),
-        for (final MapEntry(key: day, value: times) in days.entries)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.md),
-            child: MergeSemantics(
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: Space.lg,
-                children: [
-                  Text(day, style: type.bodyLarge),
-                  Text(
-                    times.join(', '),
-                    style: type.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Brand.wash,
+        borderRadius: BorderRadius.circular(Space.radius),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Space.sm,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text('Open times', style: type.titleMedium),
+                ),
+                Text('India time', style: type.bodyMedium),
+              ],
             ),
-          ),
-      ],
+            const SizedBox(height: Space.md),
+            if (days.isEmpty) const Text('No upcoming times listed.'),
+            for (final (index, entry) in days.entries.indexed) ...[
+              if (index > 0)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: Space.md),
+                  child: Divider(),
+                ),
+              MergeSemantics(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(entry.key, style: type.bodyLarge),
+                    Text(
+                      entry.value.join(', '),
+                      style: type.bodyLarge?.copyWith(
+                        color: Brand.deep,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: Space.md),
+            const Text('Times may change before acceptance.'),
+          ],
+        ),
+      ),
     );
   }
 }

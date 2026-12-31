@@ -30,7 +30,7 @@ class _Search implements OfferSearch {
   Future<OfferDetails> details(Criteria criteria, String id) async {
     if (detailsIssue case final issue?) throw issue;
     return OfferDetails(
-      offer: _anu(190000),
+      offer: _anu(190000, id: id),
       about: 'Portraits in natural light.',
       languages: ['Telugu', 'English'],
       experienceYears: 4,
@@ -42,8 +42,8 @@ class _Search implements OfferSearch {
   }
 }
 
-Offer _anu(int paise) => Offer(
-  id: 'q1',
+Offer _anu(int paise, {String id = 'q1'}) => Offer(
+  id: id,
   name: 'Anu',
   style: 'solo',
   distanceM: 1200,
@@ -64,6 +64,38 @@ Future<void> tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('sample photos open full screen only in the local catalogue', (
+    tester,
+  ) async {
+    final search = _Search()..offers = [_anu(180000, id: 'anu')];
+    for (final local in [false, true]) {
+      await tester.pumpWidget(
+        Mithravo(
+          key: UniqueKey(),
+          search: search,
+          locator: _Denied(),
+          local: local,
+        ),
+      );
+      await tap(tester, 'Find photographers');
+      await tap(tester, 'See Anu’s times');
+      final enlarge = find.bySemanticsLabel('Enlarge sample photograph');
+      if (!local) {
+        expect(enlarge, findsNothing);
+        expect(find.byType(Image), findsNothing);
+        continue;
+      }
+      expect(enlarge, findsOneWidget);
+      await tester.ensureVisible(enlarge);
+      await tester.tap(enlarge);
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('₹1,900 total'), findsOneWidget);
+    }
+  });
+
   testWidgets(
     'Monday-first calendar distinguishes next openings from unmarked days',
     (tester) async {

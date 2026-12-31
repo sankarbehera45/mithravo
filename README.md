@@ -80,7 +80,9 @@ Sign-in works only against the local emulator so far. No account deletion, ident
 
 ## Review material
 
-[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png) · [Session details preview](docs/screens/details.png) · [Sign-in preview](docs/screens/account.png)
+[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png) · [Portrait sessions](docs/screens/portrait-sessions.png) · [Session details preview](docs/screens/details.png) · [Sign-in preview](docs/screens/account.png)
+
+The fictional listings use [licensed sample photographs](assets/sample_portraits/CREDITS.md) in local debug mode. Tap a sample cover to open it full screen and pinch to zoom. Connected listings have no portfolio assets yet.
 
 The previews are rendered Flutter widgets with the SDK's Roboto and Material fonts at a logical 393 × 852 viewport. They do not establish native device compatibility. To update the two PDF handbooks from the Markdown guides, install Markdown 3.9 and Playwright 1.60 in a Python virtual environment and run `python3 tool/guides.py`. Set CHROME to the Chrome executable if it is outside the standard macOS location.
 
@@ -90,7 +92,7 @@ Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Star
 
 ## Verification record · 31 December 2026
 
-- Formatting and Flutter analysis passed. All 36 Flutter unit and widget tests and 13 Firebase emulator tests passed.
+- Formatting and Flutter analysis passed. All 37 Flutter unit and widget tests and 13 Firebase emulator tests passed.
 - The standalone Dart client returned Anu and Kiran at the BRD boundaries and no Madhapur offers. An iOS debug simulator build succeeded. One device integration test passed on an iPhone 16 simulator running iOS 18.6 against the seeded local functions, including opening a session and returning to the results.
 - Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. There is no booking workflow yet. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
 - No Android SDK was detected. Android builds, physical device validation and the proposed load target remain unverified. The initial simulator run encountered a local Functions discovery timeout. Starting the emulators first resolved it. See the Firebase guide for the local timeout setting.

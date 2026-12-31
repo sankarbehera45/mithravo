@@ -38,3 +38,9 @@ The first screen identifies the service and city, then location, date, radius, t
 Tap the date row to open the [animated calendar](screens/calendar.gif). Swipe horizontally or use the arrows to browse months. Tap a day to preview it, then confirm the date shown on the button. Closing or dragging the sheet down discards the edit. The sheet uses a 380 ms entrance, a 330 ms month change and a 260 ms selection animation. Reduce Motion removes the timed transitions. The date is interpreted in India and the server still checks each start against the 24-hour lead time.
 
 The [calendar preview](screens/calendar.png) uses sample dates. Weeks start on Monday. Grey numbers outside the month are context only. A pale yellow square follows the selected day. A thin outline and dot mark the next reported opening for each matching package on the first results page. Coral indicates couple portraits, blue indicates solo and gold means both appear that day. The text below the calendar and screen reader labels identify the style. Dates without markers remain searchable. Opening the sheet makes one search with the current filters except the date. Changing months makes no additional requests.
+
+### Portrait results and session details
+
+In [results](screens/portrait-sessions.png) the total sits beside the name and the next opening follows the package summary. The entire row opens [session details](screens/details.png). Details refresh the terms and group available times by date in India. Inclusions, delivery, exclusions and provider background follow the schedule. At narrow widths or large text sizes the thumbnail moves above the text.
+
+Only labelled local fixtures show [sample imagery](../assets/sample_portraits/CREDITS.md). A shared photo transition connects the listing, cover and [zoomable viewer](screens/sample-photo.png). Reduce Motion skips this transition. Connected listings retain a text-first layout until the portfolio approval process is available.
