@@ -18,3 +18,11 @@ From the root run `dart format .`, `flutter analyze` and `flutter test` after ea
 ## Reporting
 
 Record device, OS, SDK, exact commands and counts. Keep emulator-only fixtures separate. Check screenshots against the design guide. A failed or unexecuted check remains open. Use the README verification record for executed checks. Do not treat future matrix entries as results.
+
+## Short feedback loop
+
+After seeding the local service, run `dart run tool/check_search.dart`. It exercises the same HTTP client and decoding as the app, including a second search for the empty locality. This separates server and transport failures from simulator issues. Review the discovery and location screenshots in docs/screens alongside the device test.
+
+## Foundation results · 31 December 2026
+
+Flutter 3.50.4 and Dart 3.14.4 passed analysis and 11 unit and widget tests. Six Firebase tests passed against the local suite. A seeded guest search and empty-result reset passed on the iPhone 16 simulator with iOS 18.6. Android SDK unavailable. Native GPS, physical devices, assistive technology, accounts, booking races, load and restore still require verification.

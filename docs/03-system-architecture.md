@@ -26,3 +26,5 @@ A domain object describes a valid choice, an adapter translates an outside API a
 One account can act as buyer and provider. Keep category data, checks and booking model separate from the account. The first implementation supports scheduled offerings only. A listing references a named performer, a category and versioned terms. Add category-specific fields behind activation checks. The client must also support that workflow before the server enables it. Existing bookings retain their snapshot.
 
 Use per-destination service areas in the pilot. A locality is the search origin. Approximate travel distance is computed or reviewed server-side against that origin, never supplied by a buyer. For larger regions benchmark geohash range reads over coarse service points, deduplicate and recheck distance, or precompute locality inventory. Do not expose a residential pin.
+
+The first local flow deliberately has no generic event bus, database mirror or state-management package. If a later feature needs observation across routes, introduce a scoped controller behind the same typed boundaries.

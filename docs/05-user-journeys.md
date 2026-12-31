@@ -19,3 +19,5 @@ Switch modes on the same account. Verify email, choose individual or business, n
 Review checks independently and record actor, reason and time. Pause a listing or category without erasing historical agreements. Blocking stops new direct contact and routes existing obligations to support. Triage missed delivery acknowledgements at 48 hours. Record appeals and escalate severe incidents to the assigned backup. Pause affected activity until resolved.
 
 These are acceptance journeys. See the roadmap and README for implemented boundaries.
+
+For development the default destination is visibly set to Gachibowli. The calendar offers the next year of dates. A reading more than two minutes old or less accurate than 1 km cannot suggest an area. A centre must be within 3 km for a suggestion. These are provisional UI limits, independent of the server travel radius. Approximate centres use rounded [Gachibowli](https://www.latlong.net/place/gachibowli-telangana-india-13158.html) and [Madhapur](https://www.latlong.net/place/madhapur-hyderabad-telangana-india-25594.html) coordinates.

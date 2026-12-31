@@ -22,3 +22,5 @@ Use an iOS simulator or Android emulator to reach the local HTTPS function over 
 5. Configure APNs and FCM only with consent. Gate Analytics and Crashlytics on approved disclosure, redaction and collection settings. Prove recovery without notifications.
 
 References include the [Firestore emulator guide](https://firebase.google.com/docs/emulator-suite/connect_firestore) and [rules testing guide](https://firebase.google.com/docs/rules/unit-tests).
+
+If the CLI reports a timeout discovering functions while a simulator boots, start emulators first with `FUNCTIONS_DISCOVERY_TIMEOUT=90 npm --prefix functions run emulators`. Wait for searchOffers to appear before booting the simulator. This changes only the local CLI initialization allowance.

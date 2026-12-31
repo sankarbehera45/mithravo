@@ -1,17 +1,90 @@
 # Mithravo
 
-Flutter project for the Mithravo hyperlocal marketplace.
+Flutter app for a photography-first local services marketplace. The first working path is **guest discovery** in Gachibowli and Madhapur, Hyderabad. The BRD is a founder-review draft. This is local development, with no live listings or commercial commitments.
 
-## Getting Started
+## What you can try
 
-This project is a starting point for a Flutter application.
+Choose a destination manually or ask for a one-time foreground suggestion. Select a session date in India, a 1–50 km radius, an optional total budget and portrait style. The Firebase function filters private Firestore inventory and returns the next matching opening per package, nearest first. Results show duration, inclusions, exclusions, delivery and the travel-inclusive price. The request contains a locality slug, never device coordinates.
 
-A few resources to get you started if this is your first Flutter project:
+The development emulator contains fictional examples only after an explicit seed. At 5 km and ₹2,000 in Gachibowli, with any date and style, Anu and Kiran should appear. Ravi exceeds his own travel limit and Maya exceeds the budget. Madhapur intentionally has no seeded sessions. No real providers, reviews or verification badges are represented.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Local setup
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Use the project root in VS Code with Flutter and Dart extensions. This checkout uses Flutter 3.50.4 and Dart 3.14.4. Set up the target platform with Xcode and a simulator or the Android SDK and an emulator. Use Node 22, npm and JDK 25 for the local Firebase tools. The CLI is installed inside functions. If temporary runtimes from this session exist, select them for each new terminal with the optional exports below.
+
+```sh
+export JAVA_HOME="$PWD/.dart_tool/mithravo-tools/jdk/Contents/Home"
+export PATH="$PWD/.dart_tool/mithravo-tools/node_modules/.bin:$JAVA_HOME/bin:$PATH"
+```
+
+1. Install dependencies and start the services in terminal one.
+
+```sh
+flutter doctor -v
+flutter pub get
+npm ci --prefix functions
+npm --prefix functions run emulators
+```
+
+2. Wait for the local function to be ready. In terminal two, seed only the emulator and run the app. Replace DEVICE_ID with the device identifier shown by Flutter.
+
+```sh
+npm --prefix functions run seed
+flutter devices
+BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter run -d DEVICE_ID
+```
+
+3. Stop the emulators with Ctrl+C. Seed again after a fresh start. Fixtures are under functions/test and excluded from deployment.
+
+The location plugin is configured for foreground access. For Swift Package Manager builds set BYPASS_PERMISSION_LOCATION_ALWAYS=1 before building. The app needs no device location to browse. Android debug uses the emulator host alias 10.0.2.2. The iOS simulator uses loopback. Physical phones need a separately provisioned secure development endpoint.
+
+## Environments
+
+Debug uses the demo-mithravo emulator by default. Debug with an approved remote endpoint requires both `--dart-define=EMULATORS=false` and `--dart-define=SEARCH_URL=https://...`. Profile and release builds ignore the emulator flag. Without a configured HTTPS endpoint they show a closed pilot message. No Firebase cloud project, paid services, remote Git repository or signing identities are configured. Keep credentials out of Dart defines, Git and client code.
+
+## How to read the project
+
+- Start with [scope and assumptions](docs/01-business-requirements.md), [quality targets](docs/02-technical-requirements.md), [architecture](docs/03-system-architecture.md), [design](docs/04-ui-ux-design-system.md) and [journeys](docs/05-user-journeys.md).
+- Follow `lib/main.dart` into `lib/app`, then `lib/features/discovery/presentation/discovery.dart`. Widgets use shared styling from `lib/core`. Local state holds incomplete form edits. Navigator returns applied choices.
+- `lib/features/location` wraps geolocator. `lib/features/discovery/domain/search.dart` formats dates and money with intl. The injected HTTP adapter talks to `functions/index.js` and `functions/search.js`. Read the [schema](docs/06-database-design.md), [Firebase setup](docs/07-firebase-setup.md) and [access controls](docs/08-security-architecture.md) together.
+- Continue with [roadmap](docs/09-development-roadmap.md), [testing](docs/10-testing-strategy.md), [release](docs/11-deployment-guide.md), [Git](docs/12-git-workflow.md) and [maintenance](docs/13-maintenance-guide.md).
+
+## Tests
+
+```sh
+dart format .
+flutter analyze
+flutter test
+```
+
+With interactive emulators stopped, run `npm --prefix functions test`. It starts isolated Firestore and Storage emulators. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`.
+
+To check the same Firebase endpoint without booting a device, run `dart run tool/check_search.dart` with the local inventory seeded.
+
+## Troubleshooting
+
+- Connection error after a cold start usually means the emulators are missing, the phone cannot reach loopback or the function is still starting. Confirm ports 5001 and 8080 and retry. Port 9199 is for Storage tests.
+- Empty results after a restart usually mean the database needs the seed. Try any date and style. The seed creates a daytime slot two days ahead.
+- If signing, SDK or package resolution fails, check `flutter doctor -v`, the selected Xcode runtime, `node -v` and `java -version`. The optional tools under .dart_tool are disposable and disappear after flutter clean.
+- If location is denied, search by destination. Area suggestions use approximate centres and are never an eligibility determination.
+
+## Remaining beta work
+
+No sign-in, account linking, protected profile publishing, portfolios, map and comparison, exact-time and advanced filters, reservation, provider scheduling, private messages, support, growth attribution or administration yet. Published openings are controlled inputs in the local inventory. No calendar conflict or availability guarantee is made. FCM, Analytics and Crashlytics need approved environments and disclosure. Release identifiers, signing, load tests, real-device accessibility, security review and operational staffing are outstanding. See the roadmap for exit criteria.
+
+## Review material
+
+[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png)
+
+The previews are rendered Flutter widgets with the SDK's Roboto and Material fonts at a logical 393 × 852 viewport. They do not establish native device compatibility. To update the two PDF handbooks from the Markdown guides, install Markdown 3.9 and Playwright 1.60 in a Python virtual environment and run `python3 tool/guides.py`. Set CHROME to the Chrome executable if it is outside the standard macOS location.
+
+## Walk through the commits
+
+Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Start from the preserved starter (42b6dd7). The initial design and product guides (2b8b027) explain why the pilot stays narrow. The shared controls (857d239) show how a sheet returns a selection to the caller. The Firebase function and access tests (768706e) show how the server filters a page. Follow the guest flow commit (0142ff1) to see these parts connected. Run the checks above before committing a change.
+
+## Verification record · 31 December 2026
+
+- Formatting and Flutter analysis passed. All 11 Flutter unit and widget tests and 6 Firebase emulator tests passed.
+- The standalone Dart client returned Anu and Kiran at the BRD boundaries and no Madhapur offers. An iOS debug simulator build succeeded. One device integration test passed on an iPhone 16 simulator running iOS 18.6 against the seeded local function.
+- Access checks exercise negative policies for Firestore and Storage. There is no complete sign-in or booking workflow yet. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
+- No Android SDK was detected. Android builds, physical device validation and the proposed load target remain unverified. The initial simulator run encountered a local Functions discovery timeout. Starting the emulators first resolved it. See the Firebase guide for the local timeout setting.
