@@ -101,12 +101,12 @@ abstract final class Brand {
         border: OutlineInputBorder(borderRadius: radius),
         contentPadding: EdgeInsets.all(Space.lg),
       ),
-      chipTheme: const ChipThemeData(
+      chipTheme: ChipThemeData(
         selectedColor: wash,
         backgroundColor: paper,
-        shape: StadiumBorder(),
-        side: BorderSide(color: muted),
-        labelStyle: TextStyle(fontSize: 15, color: ink),
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: muted),
+        labelStyle: text.labelLarge!.copyWith(fontSize: 15, color: ink),
       ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: paper,
