@@ -12,7 +12,9 @@ The first slice uses a small inventory organized by destination. Paths identify 
 
 Index the offers collection on active ascending then distanceM ascending. Use document ID as a tie breaker. Cap reads per page and continue after the last examined offer. Exempt starts from indexing. Server checks the current provider before projecting name, package terms, approximate distance and first matching start. The package ID is public, so never derive it from a provider UID outside local fixtures. No UID, exact position, address, raw checks or unpublished history in the response. Page order is nearest first. A query does not hold inventory.
 
-## Planned private records
+## Private records
+
+The beta keeps some of these simpler than the original plan below. `providers/{uid}` holds the approved profile, buffer and reservations, so competing acceptances contend on one document. Published start times live on the offer. `portfolios/{uid}`, `operators/{uid}`, `accounts/{uid}/saved`, `pending`, `audit` and `cases` are also in use. Versioned listings, calendars, links, attribution and devices are not built.
 
 | Path | Purpose |
 | --- | --- |

@@ -8,7 +8,19 @@ Choose a destination manually or ask for a one-time foreground suggestion. Selec
 
 Use the Account tab to sign in with a phone code or Google. Adding the second method links it to the same account. Browsing never needs an account. Locally no SMS is sent: read the code in the emulator terminal. The local Google button signs in a fictional visitor.
 
-Signed-in people can open **Offer your services** from their account to draft a photographer profile and first package, then send it for review. Sending needs a verified phone and a Google account. Nothing is published, because review and approval are not built yet.
+Signed-in people can open **Offer your services** from their account to draft a photographer profile and first package, then send it for review. Sending needs a verified phone and a Google account. A staff member then approves it or returns it with a note. Approved photographers add open times, manage portfolio photos and can change their terms, which stay unpublished until approved again.
+
+A customer picks a time and sends a request. It becomes a booking only when the photographer accepts. **Bookings** holds requests, private messages, delivery, one review per completed session, favourites and support. People can compare up to three photographers, share a profile link, and delete their account once nothing is open.
+
+### Try both sides locally
+
+| Sign in as | Phone | What you can do |
+|---|---|---|
+| Customer | Any other number | Request a session with Anu |
+| Anu, a photographer | +91 90000 00001 | Accept, message, deliver, set availability |
+| Staff | +91 90000 00009 | Approve sign-ups and photos, answer cases |
+
+These people exist only in the local services. Read each code in the **Start local services** terminal.
 
 The development emulator contains fictional examples only after an explicit seed. At 5 km and ₹2,000 in Gachibowli, with any date and style, Anu and Kiran should appear. Ravi exceeds his own travel limit and Maya exceeds the budget. Madhapur intentionally has no seeded sessions. No real providers, reviews or verification badges are represented.
 
@@ -63,7 +75,7 @@ flutter analyze
 flutter test
 ```
 
-Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `integration_test/account_test.dart` and `integration_test/application_test.dart` the same way for sign-in and photographer sign-up.
+Run `npm --prefix functions test`. It starts isolated Auth, Firestore and Storage emulators on the ports in firebase.test.json, so the app can keep running. Permission-denied messages from the negative tests are expected. Check the final pass and failure counts. For a device journey restart and seed the interactive emulators and run `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter test integration_test/discovery_test.dart -d DEVICE_ID`. Run `account_test.dart`, `application_test.dart` and `booking_test.dart` from the same folder for sign-in, photographer sign-up and a full request between a customer and a photographer. Add `--dart-define=LOCAL_GOOGLE=tester` to the account test, so it does not need the fictional Google visitor you may have linked by hand.
 
 To check the same Firebase endpoint without booting a device, run `dart run tool/check_search.dart` with the local inventory seeded.
 
@@ -76,13 +88,13 @@ To check the same Firebase endpoint without booting a device, run `dart run tool
 
 ## Remaining beta work
 
-Sign-in works only against the local emulator so far. No account deletion, identity evidence, application review, profile publishing, portfolios, map and comparison, exact-time and advanced filters, reservation, provider scheduling, private messages, support, growth attribution or administration yet. Published openings are controlled inputs in the local inventory. No calendar conflict or availability guarantee is made. FCM, Analytics and Crashlytics need approved environments and disclosure. Release identifiers, signing, load tests, real-device accessibility, security review and operational staffing are outstanding. See the roadmap for exit criteria.
+Everything runs only against the local services so far. Still open: a connected environment and deployment, push notifications, retention rules and a backup restore, analytics with disclosure, a web page for profile links, QR codes, unread markers, the 20-user search load target, release signing, real-device and screen-reader checks, and a security and legal review. Quotes, online payment, commission and other categories belong to later BRD stages. See the roadmap for exit criteria.
 
 ## Review material
 
-[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png) · [Portrait sessions](docs/screens/portrait-sessions.png) · [Session details preview](docs/screens/details.png) · [Sign-in preview](docs/screens/account.png)
+[Product and design PDF](docs/pdf/mithravo-product-design-foundation.pdf) · [Engineering PDF](docs/pdf/mithravo-engineering-foundation.pdf) · [Discovery preview](docs/screens/discovery.png) · [Location preview](docs/screens/location.png) · [Portrait sessions](docs/screens/portrait-sessions.png) · [Session details preview](docs/screens/details.png) · [Bookings](docs/screens/bookings.png) · [Booking and messages](docs/screens/booking.png) · [Request](docs/screens/request.png) · [Sign-in preview](docs/screens/account.png)
 
-The fictional listings use [licensed sample photographs](assets/sample_portraits/CREDITS.md) in local debug mode. Tap a sample cover to open it full screen and pinch to zoom. Connected listings have no portfolio assets yet.
+The fictional listings use [licensed sample photographs](assets/sample_portraits/CREDITS.md) in local debug mode. Tap a sample cover to open it full screen and pinch to zoom. Connected listings show only portfolio photos that staff approved.
 
 The previews are rendered Flutter widgets with the SDK's Roboto and Material fonts at a logical 393 × 852 viewport. They do not establish native device compatibility. To update the two PDF handbooks from the Markdown guides, install Markdown 3.9 and Playwright 1.60 in a Python virtual environment and run `python3 tool/guides.py`. Set CHROME to the Chrome executable if it is outside the standard macOS location.
 
@@ -92,7 +104,7 @@ Run `git log --oneline --decorate` and `git show COMMIT` to inspect a step. Star
 
 ## Verification record · 31 December 2026
 
-- Formatting and Flutter analysis passed. All 41 Flutter unit and widget tests and 13 Firebase emulator tests passed.
+- Formatting and Flutter analysis passed. All 47 Flutter unit and widget tests and 23 Firebase emulator tests passed.
 - The standalone Dart client returned Anu and Kiran at the BRD boundaries and no Madhapur offers. An iOS debug simulator build succeeded. One device integration test passed on an iPhone 16 simulator running iOS 18.6 against the seeded local functions, including opening a session and returning to the results.
-- Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. There is no booking workflow yet. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
+- Access checks exercise negative policies for Firestore and Storage. Phone and Google sign-in, linking and sign-out passed on the same simulator against the Auth emulator. Real SMS and the native Google screen have not been tested. A photographer draft was saved and reopened there, and sending and taking back an application passed against the local server. A customer and the seeded photographer completed a request, acceptance, message and cancellation there, followed by account deletion. Location denial was exercised through an injected adapter. Physical GPS and screen-reader testing remain open.
 - No Android SDK was detected. Android builds, physical device validation and the proposed load target remain unverified. The initial simulator run encountered a local Functions discovery timeout. Starting the emulators first resolved it. See the Firebase guide for the local timeout setting.

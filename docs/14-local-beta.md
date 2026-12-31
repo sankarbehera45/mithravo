@@ -9,3 +9,15 @@ Working assumptions for testing, pending operating policy approval
 - Providers publish explicit daylight starts, excluding breaks. Remove an opening for time off. Allow 30 minutes between jobs by default. Distances are approximate from a reviewed service base, never a home address.
 - Verify identity outside the app in the staffed pilot. Do not upload government IDs. Operators confirm evidence, usage rights, consent and the actual performer before publication. Use separate private operator grants provisioned outside the app. Changes to published terms require another review.
 - In-app updates are authoritative. No live SMS, push delivery, analytics or crash uploads against the emulators. Optional referral attribution requires affirmative consent. Review policy, privacy, retention, staffing, devices and operational readiness before any external pilot.
+
+## Changing approved terms
+
+An approved photographer can reopen their answers. The live listing keeps the approved terms until staff approve the new ones. Open times that still fit are kept. Moving to another area retires the listing in the old one, so old favourites and links to it stop working.
+
+## Deleting an account
+
+Deletion is refused while a request or session is open, and for staff until someone else removes their access. It then removes the sign-in, application, public profile, photos and favourites, hides reviews of that photographer and blanks the messages they wrote. Finished bookings, support cases and the audit record remain. How long to keep those needs an approved retention rule before launch.
+
+## Staff access
+
+The staff area appears in Bookings for people with an active record in `operators`. Only the local seed creates one. Staff can't approve, suspend or answer a case for themselves, so use separate accounts. A connected project needs its own controlled way to grant this.
