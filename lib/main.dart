@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'app/firebase.dart';
 import 'app/mithravo.dart';
 import 'features/discovery/data/firebase_search.dart';
 import 'features/location/data/foreground_locator.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   const local =
       kDebugMode && bool.fromEnvironment('EMULATORS', defaultValue: true);
   final host = defaultTargetPlatform == TargetPlatform.android
@@ -21,6 +23,7 @@ void main() {
         : null;
   }
 
+  final account = await connectAccounts(local: local, host: host);
   runApp(
     Mithravo(
       search: FirebaseSearch(
@@ -31,6 +34,7 @@ void main() {
         ),
       ),
       locator: const ForegroundLocator(),
+      account: account,
       local: local,
     ),
   );

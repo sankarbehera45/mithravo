@@ -9,7 +9,7 @@ void main() {
   testWidgets(
     'guest searches seeded Firebase service and edits the destination',
     (tester) async {
-      app.main();
+      await app.main();
       await tester.pumpAndSettle();
 
       Future<void> tap(String text) async {

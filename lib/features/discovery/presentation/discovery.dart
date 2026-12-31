@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/brand.dart';
 import '../../../core/widgets/controls.dart';
+import '../../account/domain/account.dart';
+import '../../account/presentation/account_page.dart';
 import '../../location/domain/locality.dart';
 import '../../location/presentation/location_editor.dart';
 import '../domain/search.dart';
@@ -16,10 +18,12 @@ class Discovery extends StatefulWidget {
     super.key,
     required this.search,
     required this.locator,
+    required this.account,
     required this.local,
   });
   final OfferSearch search;
   final AreaLocator locator;
+  final AccountGateway? account;
   final bool local;
 
   @override
@@ -72,6 +76,12 @@ class _DiscoveryState extends State<Discovery> {
     }
   }
 
+  void _openAccount() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => AccountPage(widget.account!, local: widget.local),
+    ),
+  );
+
   Future<void> _submit() async {
     final criteria = Criteria(
       area: _area,
@@ -108,7 +118,9 @@ class _DiscoveryState extends State<Discovery> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              const _Masthead(),
+              _Masthead(
+                onAccount: widget.account == null ? null : _openAccount,
+              ),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: Space.column),
                 child: Padding(
@@ -221,7 +233,8 @@ class _DiscoveryState extends State<Discovery> {
 }
 
 class _Masthead extends StatelessWidget {
-  const _Masthead();
+  const _Masthead({required this.onAccount});
+  final VoidCallback? onAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -282,6 +295,13 @@ class _Masthead extends StatelessWidget {
                               ),
                               icon: const Icon(Icons.help_outline),
                             ),
+                            if (onAccount != null)
+                              IconButton(
+                                tooltip: 'Account',
+                                color: Colors.white,
+                                onPressed: onAccount,
+                                icon: const Icon(Icons.person_outline),
+                              ),
                           ],
                         ),
                         const SizedBox(height: Space.lg),
